@@ -3,6 +3,9 @@ extends Node
 ## godot --headless --path . res://tests/m1_test_runner.tscn
 
 const CAMERA_SCRIPT_PATH: String = "res://systems/camera_rig.gd"
+const UNIT_SCRIPT_PATH: String = "res://entities/unit.gd"
+const SELECTION_SCRIPT_PATH: String = "res://systems/selection_controller.gd"
+const SELECTION_BOX_SCRIPT_PATH: String = "res://ui/selection_box.gd"
 const MOVE_ACTIONS: Array[StringName] = [
 	&"camera_forward",
 	&"camera_back",
@@ -18,6 +21,9 @@ var _checks: int = 0
 var _failures: int = 0
 var _rig: Node3D
 var _camera: Camera3D
+var _controller: Node
+var _units: Array[Node3D] = []
+var _test_camera: Camera3D
 
 
 func _ready() -> void:
@@ -39,6 +45,10 @@ func _run() -> void:
 	await _check_move_on_pause()
 	if _rig != null:
 		_rig.queue_free()
+	await get_tree().process_frame
+	await _create_selection_scene()
+	await _check_selection()
+	_cleanup_selection()
 
 
 func _check_input_actions() -> void:
@@ -46,6 +56,7 @@ func _check_input_actions() -> void:
 		_check(InputMap.has_action(action), "В input map есть действие %s" % action)
 	for action: StringName in ZOOM_ACTIONS:
 		_check(InputMap.has_action(action), "В input map есть действие %s" % action)
+	_check(InputMap.has_action(&"select"), "В input map есть действие select")
 
 
 func _create_rig() -> void:
@@ -180,6 +191,135 @@ func _check_move_on_pause() -> void:
 
 	GameState.set_paused(false)
 	_rig.global_position = Vector3.ZERO
+
+
+func _create_selection_scene() -> void:
+	_test_camera = Camera3D.new()
+	_test_camera.position = Vector3(0.0, 10.0, 10.0)
+	add_child(_test_camera)
+	_test_camera.look_at(Vector3.ZERO)
+	_test_camera.current = true
+
+	var unit_script: GDScript = load(UNIT_SCRIPT_PATH) as GDScript
+	_check(unit_script != null, "Скрипт юнита загружается")
+	if unit_script == null:
+		return
+
+	var placements: Array[Dictionary] = [
+		{"position": Vector3(-3.0, 0.0, 0.0), "team": 0},
+		{"position": Vector3(0.0, 0.0, 0.0), "team": 0},
+		{"position": Vector3(3.0, 0.0, 0.0), "team": 1},
+	]
+	for placement: Dictionary in placements:
+		var unit: Node3D = unit_script.new() as Node3D
+		unit.set("team", placement["team"])
+		unit.position = placement["position"]
+		add_child(unit)
+		_units.append(unit)
+
+	var box_script: GDScript = load(SELECTION_BOX_SCRIPT_PATH) as GDScript
+	var box: Control = box_script.new() as Control
+	box.name = "SelectionBox"
+	box.size = get_viewport().get_visible_rect().size
+	add_child(box)
+
+	var controller_script: GDScript = load(SELECTION_SCRIPT_PATH) as GDScript
+	_controller = controller_script.new()
+	add_child(_controller)
+
+	await get_tree().physics_frame
+	await get_tree().process_frame
+
+
+func _check_selection() -> void:
+	if _units.size() < 3 or _controller == null:
+		_check(false, "Сцена выделения собрана")
+		return
+
+	var player_body: CollisionObject3D = _units[0] as CollisionObject3D
+	var enemy_body: CollisionObject3D = _units[2] as CollisionObject3D
+	_check((player_body.collision_layer & (1 << 1)) != 0, "Свой юнит на слое units_player")
+	_check((player_body.collision_layer & (1 << 5)) != 0, "Свой юнит на слое selectable")
+	_check((enemy_body.collision_layer & (1 << 2)) != 0, "Чужой юнит на слое units_enemy")
+
+	_units[0].call("set_selected", true)
+	var ring: Node3D = _units[0].get_node_or_null(^"SelectionRing") as Node3D
+	_check(ring != null and ring.visible, "Выделение показывает кольцо")
+	_units[0].call("set_selected", false)
+	_check(ring != null and not ring.visible, "Снятие выделения скрывает кольцо")
+
+	var observed: Array[Array] = []
+	var record: Callable = func(units: Array[Unit]) -> void: observed.append(units)
+	EventBus.selection_changed.connect(record)
+
+	var screen_second: Vector2 = _test_camera.unproject_position(_units[1].global_position)
+	_controller.call("select_at", screen_second)
+	var selected: Array[Unit] = _controller.call("get_selected")
+	_check(
+		selected.size() == 1 and selected[0] == _units[1],
+		"Клик по своему юниту выделяет его"
+	)
+	_check(observed.size() == 1 and observed[0].size() == 1, "Выделение публикует selection_changed")
+
+	_controller.call("select_at", Vector2(4.0, 4.0))
+	_check((_controller.call("get_selected") as Array).is_empty(), "Клик по пустому месту снимает выделение")
+
+	var screen_first: Vector2 = _test_camera.unproject_position(_units[0].global_position)
+	_controller.call("select_at", screen_first)
+	_controller.call("select_at", screen_second, true)
+	_check((_controller.call("get_selected") as Array).size() == 2, "Shift+клик добавляет второго юнита")
+
+	_controller.call("clear_selection")
+	var rect_two: Rect2 = Rect2(screen_first, screen_second - screen_first).abs().grow(8.0)
+	_controller.call("select_in_rect", rect_two)
+	_check((_controller.call("get_selected") as Array).size() == 2, "Рамка берёт двух своих юнитов")
+
+	_controller.call("clear_selection")
+	var screen_enemy: Vector2 = _test_camera.unproject_position(_units[2].global_position)
+	var rect_all: Rect2 = Rect2(screen_first, screen_enemy - screen_first).abs().grow(12.0)
+	_controller.call("select_in_rect", rect_all)
+	_check((_controller.call("get_selected") as Array).size() == 2, "Рамка не берёт чужого юнита")
+
+	EventBus.selection_changed.disconnect(record)
+
+	await _check_selection_on_pause(screen_second)
+
+
+func _check_selection_on_pause(screen_position: Vector2) -> void:
+	_check(
+		_controller.process_mode == Node.PROCESS_MODE_ALWAYS,
+		"Контроллер выделения работает в режиме Always"
+	)
+	_controller.call("clear_selection")
+	GameState.set_paused(true)
+
+	# В headless растяжение окна искажает координаты мыши, поэтому событие
+	# передаётся обработчику напрямую; в реальном окне работает обычный путь ввода.
+	var press: InputEventMouseButton = InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = screen_position
+	_controller.call("_unhandled_input", press)
+
+	var release: InputEventMouseButton = InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.pressed = false
+	release.position = screen_position
+	_controller.call("_unhandled_input", release)
+
+	await get_tree().process_frame
+	var count: int = (_controller.call("get_selected") as Array).size()
+	GameState.set_paused(false)
+	_check(count == 1, "На паузе клик выделяет юнита")
+
+
+func _cleanup_selection() -> void:
+	for unit: Node3D in _units:
+		if is_instance_valid(unit):
+			unit.queue_free()
+	_units.clear()
+	if _controller != null and is_instance_valid(_controller):
+		_controller.queue_free()
 
 
 func _check(condition: bool, description: String) -> void:

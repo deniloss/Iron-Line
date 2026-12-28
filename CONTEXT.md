@@ -9,14 +9,17 @@
 - `Концепт.docx` восстановлен как валидный Word-документ: разделы 1–2 концепта и раздел 3 с планом M0–M5 из `docs/roadmap.md`.
 - **M1, шаг 1 (2026-12-28):** `systems/camera_rig.gd` — движение WASD и зум колесом, `Process Mode = Always`; действия `camera_*` в `project.godot`; `M1 tests` — 24 проверки, 0 ошибок.
 - `CameraRig` пока не стоит в `TestArena.tscn` — нужен чек-лист из `docs/reports/2026-12-28-m1-kamera.md`.
+- **M1, шаг 2 (2026-12-28):** `entities/unit.gd` (сторона, слои, кольцо), `systems/selection_controller.gd` (клик, рамка, Shift), `ui/selection_box.gd`, сигнал `EventBus.selection_changed`; `M1 tests` — 39 проверок, 0 ошибок.
+- Выделение ещё не подключено к арене — чек-лист в `docs/reports/2026-12-28-m1-vydelenie.md`.
 
 ## Известные баги / долги
-- `TestArena` без `NavigationRegion3D` и препятствий — нужны для M1.
-- Нет выделения, приказов, очереди приказов и `PauseOrdersTest`.
+- `TestArena`: земля без коллизии, нет препятствий, юнитов и `NavigationRegion3D`.
+- Нет приказов, очереди приказов, маршрута и `PauseOrdersTest`.
 - Механик M2–M4 нет: бой, LOS, подавление, танк.
 - Godot на машине выводит служебную ошибку `get_system_ca_certificates` в headless; на результат проверок не влияет.
+- В headless `window/stretch` искажает координаты мыши — тест паузы вызывает обработчик выделения напрямую; в реальном окне путь обычный.
 
 ## Следующий шаг
-- Поставить `CameraRig` в `TestArena.tscn` по чек-листу, затем выделение кликом/рамкой, приказ движения и очередь приказов по ПКМ, маршрут на паузе; затем `PauseOrdersTest`.
+- Подключить выделение к арене по чек-листу, затем приказ движения по ПКМ, очередь приказов, маршрут на паузе и `PauseOrdersTest`.
 
 Ссылки: `AGENTS.md`, `PROJECT_MAP.md`, `docs/concept.md`, `docs/roadmap.md`, `docs/DECISIONS.md`, `README.md`.
