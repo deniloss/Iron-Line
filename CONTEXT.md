@@ -11,15 +11,15 @@
 - `CameraRig` пока не стоит в `TestArena.tscn` — нужен чек-лист из `docs/reports/2026-12-28-m1-kamera.md`.
 - **M1, шаг 2 (2026-12-28):** `entities/unit.gd` (сторона, слои, кольцо), `systems/selection_controller.gd` (клик, рамка, Shift), `ui/selection_box.gd`, сигнал `EventBus.selection_changed`; `M1 tests` — 39 проверок, 0 ошибок.
 - Арена собрана целиком: земля с коллизией (слой 1), два препятствия (слой 4), три юнита из `scenes/entities/Unit.tscn`, `SelectionController`, рамка в HUD. Юниты видны и двигаются в редакторе.
+- **M1, шаг 3 (2026-12-28):** приказы по ПКМ и очередь Shift+ПКМ, движение через `NavigationAgent3D`, навмеш печётся при старте, маршрут рисуется на паузе; `M1 tests` — 58 проверок, 0 ошибок.
 
 ## Известные баги / долги
-- `TestArena` без `NavigationRegion3D` — нужен для приказов движения.
-- Нет приказов, очереди приказов, маршрута и `PauseOrdersTest`.
+- Нет ускорения времени (×1/×2/×3) — последний пункт M1.
 - Механик M2–M4 нет: бой, LOS, подавление, танк.
 - Godot на машине выводит служебную ошибку `get_system_ca_certificates` в headless; на результат проверок не влияет.
 - В headless `window/stretch` искажает координаты мыши — тест паузы вызывает обработчик выделения напрямую; в реальном окне путь обычный.
 
 ## Следующий шаг
-- Приказ движения по ПКМ, очередь приказов, маршрут на паузе и `PauseOrdersTest`; арене — `NavigationRegion3D`.
+- Ускорение времени (×1/×2/×3), затем M2: бой, LOS, подавление.
 
 Ссылки: `AGENTS.md`, `PROJECT_MAP.md`, `docs/concept.md`, `docs/roadmap.md`, `docs/DECISIONS.md`, `README.md`.

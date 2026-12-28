@@ -53,6 +53,7 @@ func _run() -> void:
 	_cleanup_selection()
 	await get_tree().process_frame
 	await _check_arena_scene()
+	await _check_orders()
 
 
 func _check_input_actions() -> void:
@@ -375,6 +376,72 @@ func _check_arena_scene() -> void:
 		"Рамка растянута на весь экран"
 	)
 
+	arena.queue_free()
+	await get_tree().process_frame
+
+
+func _check_orders() -> void:
+	_check(InputMap.has_action(&"order_move"), "В input map есть действие order_move")
+
+	var packed: PackedScene = load(ARENA_SCENE_PATH) as PackedScene
+	if packed == null:
+		_check(false, "Сцена арены загружается для приказов")
+		return
+
+	var arena: Node = packed.instantiate()
+	add_child(arena)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+	var unit: Node3D = arena.get_node_or_null(^"UnitPlayer1") as Node3D
+	var selection: Node = arena.get_node_or_null(^"SelectionController")
+	var route_view: MeshInstance3D = arena.get_node_or_null(^"RouteView") as MeshInstance3D
+	_check(unit != null and selection != null and route_view != null, "Арена готова к приказам")
+	if unit == null or selection == null or route_view == null:
+		arena.queue_free()
+		return
+
+	var map: RID = get_viewport().find_world_3d().navigation_map
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(
+		map, Vector3(-3, 0, 2), Vector3(6, 0, 6), true
+	)
+	_check(path.size() >= 2, "Навигационная сетка арены испечена")
+
+	unit.call("clear_orders")
+	_check((unit.call("get_orders") as Array).is_empty(), "Очередь приказов пуста в начале")
+
+	selection.call("select_units", [unit])
+	unit.call("order_move", Vector3(6, 0, 6))
+	_check((unit.call("get_orders") as Array).size() == 1, "Приказ ставит одну точку")
+
+	unit.call("order_move", Vector3(-6, 0, 6), true)
+	_check((unit.call("get_orders") as Array).size() == 2, "Shift-приказ добавляет точку в очередь")
+
+	var immediate: ImmediateMesh = route_view.mesh as ImmediateMesh
+	_check(
+		immediate != null and immediate.get_surface_count() > 0,
+		"Маршрут выделенного юнита нарисован"
+	)
+
+	GameState.set_paused(true)
+	var paused_start: Vector3 = unit.global_position
+	for _i: int in 10:
+		await get_tree().physics_frame
+	var paused_moved: float = unit.global_position.distance_to(paused_start)
+	unit.call("order_move", Vector3(0, 0, -6), true)
+	_check((unit.call("get_orders") as Array).size() == 3, "На паузе приказ встаёт в очередь")
+	_check(paused_moved < 0.01, "На паузе юнит стоит на месте")
+
+	var move_start: Vector3 = unit.global_position
+	GameState.set_paused(false)
+	for _i: int in 60:
+		await get_tree().physics_frame
+	var moved: float = unit.global_position.distance_to(move_start)
+	_check(moved > 0.5, "После снятия паузы юнит пошёл по маршруту")
+
+	unit.call("clear_orders")
 	arena.queue_free()
 	await get_tree().process_frame
 

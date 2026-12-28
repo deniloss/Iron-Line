@@ -16,10 +16,13 @@ const BODY_RADIUS: float = 0.4
 const BODY_HEIGHT: float = 1.6
 
 @export var team: Team = Team.PLAYER
+@export var move_speed: float = 4.0
 
 var is_selected: bool = false
 
 var _ring: MeshInstance3D
+var _agent: NavigationAgent3D
+var _orders: Array[Vector3] = []
 
 
 func _ready() -> void:
@@ -36,6 +39,72 @@ func _ready() -> void:
 	if _ring != null:
 		_ring.material_override = _ring_material()
 		_ring.visible = is_selected
+
+	_agent = get_node_or_null(^"NavigationAgent3D") as NavigationAgent3D
+	if _agent == null:
+		_agent = NavigationAgent3D.new()
+		_agent.name = "NavigationAgent3D"
+		add_child(_agent)
+	_agent.path_desired_distance = 0.6
+	_agent.target_desired_distance = 0.6
+	_agent.radius = BODY_RADIUS
+
+
+func _physics_process(_delta: float) -> void:
+	if _orders.is_empty() or _agent == null:
+		return
+
+	if _agent.is_navigation_finished():
+		_orders.pop_front()
+		EventBus.orders_changed.emit(self)
+		_advance_order()
+		return
+
+	var next_point: Vector3 = _agent.get_next_path_position()
+	var direction: Vector3 = next_point - global_position
+	direction.y = 0.0
+	if direction.length() < 0.05:
+		return
+
+	velocity = direction.normalized() * move_speed
+	move_and_slide()
+
+
+## Приказ движения. `queue = true` добавляет точку в очередь, иначе заменяет её.
+func order_move(point: Vector3, queue: bool = false) -> void:
+	if queue:
+		_orders.append(point)
+	else:
+		_orders.clear()
+		_orders.append(point)
+	_advance_order()
+	EventBus.orders_changed.emit(self)
+
+
+func clear_orders() -> void:
+	_orders.clear()
+	velocity = Vector3.ZERO
+	EventBus.orders_changed.emit(self)
+
+
+func get_orders() -> Array[Vector3]:
+	var copy: Array[Vector3] = []
+	copy.assign(_orders)
+	return copy
+
+
+## Маршрут для отрисовки: текущая позиция и все точки очереди.
+func get_route_points() -> Array[Vector3]:
+	var points: Array[Vector3] = [global_position]
+	points.append_array(_orders)
+	return points
+
+
+func _advance_order() -> void:
+	if _orders.is_empty():
+		velocity = Vector3.ZERO
+		return
+	_agent.target_position = _orders[0]
 
 
 func is_player() -> bool:

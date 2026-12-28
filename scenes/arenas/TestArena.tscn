@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scenes/arenas/test_arena.gd" id="1_arena"]
 [ext_resource type="Script" path="res://systems/camera_rig.gd" id="2_camera"]
@@ -6,6 +6,9 @@
 [ext_resource type="Script" path="res://ui/selection_box.gd" id="4_box"]
 [ext_resource type="PackedScene" path="res://scenes/entities/Unit.tscn" id="5_unit_scene"]
 [ext_resource type="PackedScene" path="res://scenes/entities/Obstacle.tscn" id="6_obstacle_scene"]
+[ext_resource type="Script" path="res://systems/navigation_baker.gd" id="7_nav"]
+[ext_resource type="Script" path="res://systems/route_view.gd" id="8_route"]
+[ext_resource type="Script" path="res://systems/order_controller.gd" id="9_orders"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
 albedo_color = Color(0.22, 0.25, 0.2, 1)
@@ -26,10 +29,20 @@ ambient_light_color = Color(0.55, 0.62, 0.68, 1)
 ambient_light_energy = 0.6
 tonemap_mode = 2
 
+[sub_resource type="NavigationMesh" id="NavigationMesh_arena"]
+geometry_source_geometry_mode = 1
+geometry_source_group_name = &"navmesh_source"
+geometry_parsed_geometry_type = 1
+cell_size = 0.5
+cell_height = 0.25
+agent_radius = 0.5
+agent_height = 1.5
+agent_max_climb = 0.25
+
 [node name="TestArena" type="Node3D"]
 script = ExtResource("1_arena")
 
-[node name="Ground" type="StaticBody3D" parent="."]
+[node name="Ground" type="StaticBody3D" parent="." groups=["navmesh_source"]]
 collision_layer = 1
 collision_mask = 0
 
@@ -55,6 +68,13 @@ position = Vector3(-6, 0, -4)
 [node name="ObstacleB" parent="." instance=ExtResource("6_obstacle_scene")]
 position = Vector3(6, 0, -4)
 
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+script = ExtResource("7_nav")
+navigation_mesh = SubResource("NavigationMesh_arena")
+
+[node name="RouteView" type="MeshInstance3D" parent="."]
+script = ExtResource("8_route")
+
 [node name="UnitPlayer1" parent="." instance=ExtResource("5_unit_scene")]
 position = Vector3(-3, 0, 2)
 team = 0
@@ -74,6 +94,9 @@ script = ExtResource("2_camera")
 
 [node name="SelectionController" type="Node" parent="."]
 script = ExtResource("3_selection")
+
+[node name="OrderController" type="Node" parent="."]
+script = ExtResource("9_orders")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 

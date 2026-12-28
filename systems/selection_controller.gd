@@ -4,6 +4,7 @@ extends Node
 ## Рамку рисует узел из группы `selection_box` (см. `ui/selection_box.gd`), если он есть.
 
 const GROUP_SELECTION_BOX: StringName = &"selection_box"
+const GROUP_SELECTION: StringName = &"selection_controller"
 const RAY_LENGTH: float = 2000.0
 
 @export var select_action: StringName = &"select"
@@ -18,6 +19,7 @@ var _box: Control
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group(GROUP_SELECTION)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -78,6 +80,16 @@ func select_in_rect(screen_rect: Rect2, additive: bool = false) -> void:
 
 func clear_selection() -> void:
 	_set_selection([], false)
+
+
+## Программное выделение: используется тестами и будущими горячими клавишами.
+func select_units(nodes: Array, additive: bool = false) -> void:
+	var units: Array[Unit] = []
+	for node: Node in nodes:
+		var unit: Unit = node as Unit
+		if unit != null:
+			units.append(unit)
+	_set_selection(units, additive)
 
 
 func get_selected() -> Array[Unit]:
