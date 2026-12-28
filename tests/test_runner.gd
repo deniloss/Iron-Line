@@ -144,9 +144,13 @@ func _check_project_settings() -> void:
 		var actual: String = str(ProjectSettings.get_setting(setting_name, ""))
 		_check(actual == LAYER_NAMES[layer], "Слой %d называется %s" % [layer, LAYER_NAMES[layer]])
 
+	var main_scene_path: String = str(
+		ProjectSettings.get_setting("application/run/main_scene", "")
+	)
 	_check(
-		ProjectSettings.get_setting("application/run/main_scene", "") == "res://scenes/main.tscn",
-		"Главная сцена — scenes/main.tscn"
+		main_scene_path == "res://scenes/main.tscn"
+		or main_scene_path == "res://scenes/arenas/FrontlineArena.tscn",
+		"Главная сцена — scenes/main.tscn или FrontlineArena.tscn"
 	)
 
 

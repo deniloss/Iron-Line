@@ -10,3 +10,8 @@ signal shot_fired(shooter: Unit, target: Unit, from_position: Vector3, to_positi
 signal unit_damaged(unit: Unit, amount: float)
 signal unit_died(unit: Unit)
 signal satchel_used(user: Unit, target: Unit)
+signal smoke_deployed(user: Unit, cloud: SmokeCloud)
+## Короткое сообщение игроку о результате ручной команды.
+signal command_feedback(message: String)
+## Матч завершён: true — победа игрока, false — поражение.
+signal match_ended(victory: bool)

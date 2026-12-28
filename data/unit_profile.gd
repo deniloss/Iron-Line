@@ -23,6 +23,10 @@ extends Resource
 ## `null` — связок нет. Иначе заряды, дистанция применения и их остаток.
 @export var satchel: SatchelProfile
 
+@export_group("Дым")
+## `null` — дымовых гранат нет. Иначе заряды, дальность броска и размеры облака.
+@export var smoke: SmokeProfile
+
 @export_group("Сектор обстрела")
 ## Скорость доводки на цель, град/с. 0 — без доводки.
 @export var turn_speed_degrees: float = 0.0

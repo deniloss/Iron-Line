@@ -19,6 +19,8 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	super._ready()
+	if _agent != null:
+		_agent.radius = 1.25
 	# Башня лежит в Tank.tscn для редактора; в бою красим её в цвет стороны.
 	var turret: MeshInstance3D = get_node_or_null(^"Turret") as MeshInstance3D
 	if turret != null:

@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/arenas/CombatArena.tscn" id="1_arena"]
+[ext_resource type="PackedScene" path="res://scenes/arenas/FrontlineArena.tscn" id="1_arena"]
 
 [node name="Main" type="Node3D"]
 

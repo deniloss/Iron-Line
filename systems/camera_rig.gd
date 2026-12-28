@@ -1,6 +1,7 @@
 class_name CameraRig
 extends Node3D
-## Обзорная камера: движение WASD по земле и зум колесом.
+## Обзорная камера: движение WASD по земле и зум колесом или жестами тачпада
+## (`InputEventPanGesture` двумя пальцами и `InputEventMagnifyGesture` щипком).
 ## Работает на паузе (PROCESS_MODE_ALWAYS), чтобы обзор был доступен всегда.
 ## Камера — дочерний узел `Camera3D`, смотрит в точку рига; её поза считается из `zoom_distance`.
 
@@ -17,6 +18,10 @@ const ACTION_ZOOM_OUT: StringName = &"camera_zoom_out"
 @export var zoom_distance_max: float = 60.0
 @export var zoom_distance: float = 14.0
 @export_range(5.0, 89.0, 1.0) var pitch_degrees: float = 55.0
+## Чувствительность зума двумя пальцами: доля шага zoom_step на единицу delta.y.
+@export_range(0.01, 0.5, 0.01) var trackpad_scroll_sensitivity: float = 0.08
+## Максимальная доля шага за одно событие, чтобы резкий жест не перебрасывал камеру.
+@export_range(0.1, 1.0, 0.05) var trackpad_scroll_max_fraction: float = 0.5
 
 var _camera: Camera3D
 
@@ -38,6 +43,14 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventPanGesture:
+		if apply_scroll_zoom((event as InputEventPanGesture).delta.y):
+			get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMagnifyGesture:
+		if apply_magnify_zoom((event as InputEventMagnifyGesture).factor):
+			get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(ACTION_ZOOM_IN):
 		zoom_in()
 		get_viewport().set_input_as_handled()
@@ -76,6 +89,28 @@ func zoom_in() -> void:
 
 func zoom_out() -> void:
 	_set_zoom_distance(zoom_distance * zoom_step)
+
+
+## Двухпальцевая прокрутка тачпада: вверх (delta.y < 0) — приблизить, вниз — отдалить.
+## Ход плавный: доля шага zoom_step пропорциональна delta.y и ограничена на событие.
+func apply_scroll_zoom(delta_y: float) -> bool:
+	if is_zero_approx(delta_y):
+		return false
+	var steps: float = clampf(
+		-delta_y * trackpad_scroll_sensitivity,
+		-trackpad_scroll_max_fraction,
+		trackpad_scroll_max_fraction
+	)
+	_set_zoom_distance(zoom_distance * pow(zoom_step, -steps))
+	return true
+
+
+## Щипок двумя пальцами: factor > 1 приближает, factor < 1 отдаляет.
+func apply_magnify_zoom(factor: float) -> bool:
+	if factor <= 0.0 or is_equal_approx(factor, 1.0):
+		return false
+	_set_zoom_distance(zoom_distance / factor)
+	return true
 
 
 func _set_zoom_distance(value: float) -> void:

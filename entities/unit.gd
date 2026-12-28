@@ -1,9 +1,9 @@
 @tool
 class_name Unit
 extends CharacterBody3D
-## Юнит M1–M3: сторона, выделение, движение по приказам и бой по профилю.
+## Юнит M1–M4: сторона, выделение, движение по приказам, бой и ручные способности.
 ## `UnitProfile` задаёт здоровье, скорость, оружие, дальность видимости, броню, связки гранат
-## и сектор обстрела. Расчёт брони — в `simulation/armor_facing.gd`.
+## дымовые гранаты и сектор обстрела. Расчёт брони — в `simulation/armor_facing.gd`.
 ## Без профиля юнит остаётся «кубиком» M1: ходит, но не стреляет.
 ## Тело, коллизия, кольца выделения/видимости и полоска здоровья — примитивы,
 ## создаются в `_ready`, если их нет в сцене.
@@ -29,6 +29,9 @@ const DEFAULT_SIGHT_RANGE: float = 18.0
 const SIGHT_RING_TUBE: float = 0.045
 
 @export var team: Team = Team.PLAYER
+## Автоматически применять связку к ближнему танку. В сценарии M4 у своих штурмовиков
+## выключено: игрок применяет связку командой G. У противника и в тестах M3 — включено.
+@export var auto_use_satchel: bool = true
 @export var profile: UnitProfile:
 	get:
 		return _profile
@@ -173,6 +176,7 @@ var last_shot_hit: bool = false
 var last_hit_zone: int = -1
 var last_damage_taken: float = 0.0
 var satchel_charges_left: int = 0
+var smoke_charges_left: int = 0
 var target: Unit = null
 
 var _dead: bool = false
@@ -208,6 +212,8 @@ func _ensure_unique_profile() -> void:
 		copy.weapon = copy.weapon.duplicate() as WeaponProfile
 	if copy.satchel != null:
 		copy.satchel = copy.satchel.duplicate() as SatchelProfile
+	if copy.smoke != null:
+		copy.smoke = copy.smoke.duplicate() as SmokeProfile
 	if copy.armor != null:
 		copy.armor = copy.armor.duplicate() as ArmorProfile
 	copy.resource_local_to_scene = true
@@ -277,6 +283,8 @@ func _ready() -> void:
 		_weapon = profile.weapon
 		if profile.satchel != null:
 			satchel_charges_left = maxi(profile.satchel.charges, 0)
+		if profile.smoke != null:
+			smoke_charges_left = maxi(profile.smoke.charges, 0)
 	health = max_health
 	_rng.randomize()
 
@@ -495,10 +503,10 @@ func use_satchel(other: Unit) -> bool:
 	return true
 
 
-## Автоприменение связки: рядом есть чужой танк на ходу в пределах короткой дистанции.
-func _tick_satchel() -> void:
+## Ближайший подходящий для связки чужой танк; `null`, если цели нет.
+func find_satchel_target() -> Unit:
 	if _dead or profile == null or profile.satchel == null or satchel_charges_left <= 0:
-		return
+		return null
 	var nearest: Unit = null
 	var best_distance: float = INF
 	for node: Node in get_tree().get_nodes_in_group(GROUP_UNITS):
@@ -511,8 +519,50 @@ func _tick_satchel() -> void:
 		if distance < best_distance:
 			best_distance = distance
 			nearest = other
-	if nearest != null:
-		use_satchel(nearest)
+	return nearest
+
+
+## Ручная команда G: потратить связку на ближайший подходящий танк.
+func use_satchel_nearby() -> bool:
+	var nearest: Unit = find_satchel_target()
+	if nearest == null:
+		return false
+	return use_satchel(nearest)
+
+
+## Автоприменение связки: рядом есть чужой танк на ходу в пределах короткой дистанции.
+func _tick_satchel() -> void:
+	if not auto_use_satchel:
+		return
+	use_satchel_nearby()
+
+
+## Можно ли бросить дым в точку: есть заряд, профиль дыма и точка в радиусе броска.
+func can_throw_smoke_at(point: Vector3) -> bool:
+	if _dead or profile == null or profile.smoke == null or smoke_charges_left <= 0:
+		return false
+	var offset: Vector2 = Vector2(global_position.x - point.x, global_position.z - point.z)
+	return offset.length() <= profile.smoke.throw_range
+
+
+## Ручная команда F: потратить дымовую гранату и поставить облако в точке на земле.
+## Облако добавляется соседом юнита (на той же арене) и живёт в Pausable.
+func throw_smoke(point: Vector3) -> bool:
+	if not can_throw_smoke_at(point) or not is_inside_tree():
+		return false
+	var parent: Node = get_parent()
+	if parent == null:
+		return false
+	smoke_charges_left -= 1
+	var cloud: SmokeCloud = SmokeCloud.new()
+	cloud.name = "SmokeCloud"
+	cloud.radius = profile.smoke.radius
+	cloud.height = profile.smoke.height
+	cloud.duration = profile.smoke.duration
+	parent.add_child(cloud)
+	cloud.global_position = Vector3(point.x, 0.0, point.z)
+	EventBus.smoke_deployed.emit(self, cloud)
+	return true
 
 
 ## Урон. Для бронированного юнита зона считается по направлению на источник
@@ -733,8 +783,11 @@ func _sight_ring_material() -> StandardMaterial3D:
 func _build_fire_arc() -> void:
 	if profile == null or _weapon == null or profile.fire_arc_degrees >= 360.0:
 		return
-	var arc: MeshInstance3D = MeshInstance3D.new()
-	arc.name = "FireArc"
+	var arc: MeshInstance3D = get_node_or_null(^"FireArc") as MeshInstance3D
+	if arc == null:
+		arc = MeshInstance3D.new()
+		arc.name = "FireArc"
+		add_child(arc)
 	arc.position = Vector3(0.0, 0.07, 0.0)
 	arc.mesh = _make_fire_arc_mesh(
 		profile.fire_arc_degrees,
@@ -743,7 +796,6 @@ func _build_fire_arc() -> void:
 		_fire_arc_material(Color(1.0, 0.7, 0.38, 0.65))
 	)
 	arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(arc)
 	_fire_arc = arc
 
 

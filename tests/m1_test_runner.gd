@@ -49,6 +49,7 @@ func _run() -> void:
 	_check_rig_structure()
 	_check_movement()
 	_check_zoom()
+	_check_trackpad_zoom()
 	await _check_move_on_pause()
 	if _rig != null:
 		_rig.queue_free()
@@ -174,6 +175,52 @@ func _check_zoom() -> void:
 			is_equal_approx(_camera.position.length(), max_distance),
 			"Камера отъезжает от рига при zoom_out"
 		)
+
+
+## Жесты тачпада macOS: PanGesture — прокрутка двумя пальцами, MagnifyGesture — щипок.
+## События подаются прямо в обработчик: окно headless не доставляет жесты через вьюпорт.
+func _check_trackpad_zoom() -> void:
+	if _rig == null:
+		_check(false, "Риг камеры доступен")
+		return
+
+	_rig.call("_set_zoom_distance", 30.0)
+	var before: float = float(_rig.get("zoom_distance"))
+	var pan_up: InputEventPanGesture = InputEventPanGesture.new()
+	pan_up.delta = Vector2(0.0, -2.0)
+	_rig.call("_unhandled_input", pan_up)
+	var after_pan_up: float = float(_rig.get("zoom_distance"))
+	_check(after_pan_up < before, "Прокрутка тачпада вверх приближает камеру")
+
+	var pan_down: InputEventPanGesture = InputEventPanGesture.new()
+	pan_down.delta = Vector2(0.0, 4.0)
+	_rig.call("_unhandled_input", pan_down)
+	var after_pan_down: float = float(_rig.get("zoom_distance"))
+	_check(after_pan_down > after_pan_up, "Прокрутка тачпада вниз отдаляет камеру")
+
+	var before_horizontal: float = float(_rig.get("zoom_distance"))
+	var pan_sideways: InputEventPanGesture = InputEventPanGesture.new()
+	pan_sideways.delta = Vector2(5.0, 0.0)
+	_rig.call("_unhandled_input", pan_sideways)
+	_check(
+		is_equal_approx(float(_rig.get("zoom_distance")), before_horizontal),
+		"Горизонтальная прокрутка тачпада не меняет зум"
+	)
+
+	_rig.call("_set_zoom_distance", 30.0)
+	var pinch_out: InputEventMagnifyGesture = InputEventMagnifyGesture.new()
+	pinch_out.factor = 1.5
+	_rig.call("_unhandled_input", pinch_out)
+	var after_pinch_out: float = float(_rig.get("zoom_distance"))
+	_check(after_pinch_out < 30.0, "Щипок двумя пальцами приближает камеру")
+
+	var pinch_in: InputEventMagnifyGesture = InputEventMagnifyGesture.new()
+	pinch_in.factor = 0.5
+	_rig.call("_unhandled_input", pinch_in)
+	_check(
+		float(_rig.get("zoom_distance")) > after_pinch_out,
+		"Обратный щипок двумя пальцами отдаляет камеру"
+	)
 
 
 func _check_move_on_pause() -> void:

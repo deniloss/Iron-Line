@@ -79,6 +79,13 @@ func _rebuild() -> void:
 	var units: Array[Unit] = selection.call("get_selected")
 	if units.is_empty():
 		return
+	var has_segment: bool = false
+	for unit: Unit in units:
+		if unit.get_route_points().size() >= 2:
+			has_segment = true
+			break
+	if not has_segment:
+		return
 
 	_immediate.surface_begin(Mesh.PRIMITIVE_LINES, _material)
 	for unit: Unit in units:
