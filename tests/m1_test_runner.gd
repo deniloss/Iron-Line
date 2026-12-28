@@ -6,6 +6,8 @@ const CAMERA_SCRIPT_PATH: String = "res://systems/camera_rig.gd"
 const UNIT_SCRIPT_PATH: String = "res://entities/unit.gd"
 const SELECTION_SCRIPT_PATH: String = "res://systems/selection_controller.gd"
 const SELECTION_BOX_SCRIPT_PATH: String = "res://ui/selection_box.gd"
+const ARENA_SCENE_PATH: String = "res://scenes/arenas/TestArena.tscn"
+const UNITS_GROUP: StringName = &"units"
 const MOVE_ACTIONS: Array[StringName] = [
 	&"camera_forward",
 	&"camera_back",
@@ -49,6 +51,8 @@ func _run() -> void:
 	await _create_selection_scene()
 	await _check_selection()
 	_cleanup_selection()
+	await get_tree().process_frame
+	await _check_arena_scene()
 
 
 func _check_input_actions() -> void:
@@ -320,6 +324,55 @@ func _cleanup_selection() -> void:
 	_units.clear()
 	if _controller != null and is_instance_valid(_controller):
 		_controller.queue_free()
+
+
+func _check_arena_scene() -> void:
+	var packed: PackedScene = load(ARENA_SCENE_PATH) as PackedScene
+	_check(packed != null, "Сцена арены загружается")
+	if packed == null:
+		return
+
+	var arena: Node = packed.instantiate()
+	add_child(arena)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+
+	var units: Array[Node] = get_tree().get_nodes_in_group(UNITS_GROUP)
+	_check(units.size() == 3, "На арене три юнита")
+
+	var players: int = 0
+	var enemies: int = 0
+	for node: Node in units:
+		if bool(node.call("is_player")):
+			players += 1
+		else:
+			enemies += 1
+	_check(players == 2 and enemies == 1, "На арене два своих юнита и один чужой")
+
+	var ground_body: StaticBody3D = arena.get_node_or_null(^"Ground/GroundBody") as StaticBody3D
+	_check(
+		ground_body != null and ground_body.collision_layer == 1,
+		"У земли есть коллизия на слое terrain"
+	)
+
+	var obstacle: StaticBody3D = arena.get_node_or_null(^"ObstacleA") as StaticBody3D
+	_check(
+		obstacle != null and obstacle.collision_layer == 8,
+		"Препятствие на слое cover_hard"
+	)
+
+	var controller: Node = arena.get_node_or_null(^"SelectionController")
+	_check(controller != null, "В арене есть SelectionController")
+
+	var box: Control = arena.get_node_or_null(^"HUD/SelectionBox") as Control
+	_check(box != null, "В HUD есть рамка выделения")
+	_check(
+		box != null and box.anchor_right == 1.0 and box.anchor_bottom == 1.0,
+		"Рамка растянута на весь экран"
+	)
+
+	arena.queue_free()
+	await get_tree().process_frame
 
 
 func _check(condition: bool, description: String) -> void:

@@ -13,11 +13,12 @@
 | `autoload/game_state.gd` | Тактическая пауза (`is_paused`, `toggle_pause`, `set_paused`) |
 | `autoload/event_bus.gd` | Глобальные сигналы: `pause_changed`, `selection_changed` |
 | `entities/unit.gd` | `Unit`: сторона (`player`/`enemy`), слои 2/3 + 6, кольцо выделения, примитивы в `_ready` |
+| `scenes/entities/Unit.tscn` | Юнит: капсула, коллизия, кольцо выделения — виден и двигается в редакторе |
 | `systems/camera_rig.gd` | `CameraRig`: движение WASD и зум колесом, работает на паузе (`Always`) |
 | `systems/selection_controller.gd` | `SelectionController`: выделение кликом и рамкой, `Always` |
 | `ui/selection_box.gd` | Рамка выделения (Control, группа `selection_box`) |
 | `scenes/main.tscn` | Точка входа матча; инстансит `TestArena` |
-| `scenes/arenas/TestArena.tscn` | Песочница M0: земля, свет, камера, HUD паузы |
+| `scenes/arenas/TestArena.tscn` | Песочница: земля с коллизией, препятствия, три юнита, камера, выделение, HUD |
 | `scenes/arenas/test_arena.gd` | Обновляет HUD по `EventBus.pause_changed` |
 | `tests/test_runner.tscn`, `tests/test_runner.gd` | Headless-проверки M0 |
 | `tests/m1_test_runner.tscn`, `tests/m1_test_runner.gd` | Headless-проверки M1: камера и выделение |

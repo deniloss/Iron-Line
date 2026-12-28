@@ -27,8 +27,14 @@ func _ready() -> void:
 	add_to_group(GROUP_UNITS)
 	_apply_layers()
 	_build_primitive_body()
+
+	var body: MeshInstance3D = get_node_or_null(^"Body") as MeshInstance3D
+	if body != null:
+		body.material_override = _team_material()
+
 	_ring = get_node_or_null(^"SelectionRing") as MeshInstance3D
 	if _ring != null:
+		_ring.material_override = _ring_material()
 		_ring.visible = is_selected
 
 
