@@ -31,8 +31,8 @@ godot --headless --path . res://tests/m1_test_runner.tscn
 
 | Узел | Что |
 | :--- | :--- |
-| `Ground` → `GroundBody` | коллизия земли, слой 1 `terrain` |
-| `ObstacleA`, `ObstacleB` | кубы 2×1.5×2, слой 4 `cover_hard` |
+| `Ground` (`StaticBody3D`) | земля: меш и коллизия внутри одного узла, слой 1 `terrain` |
+| `ObstacleA`, `ObstacleB` | экземпляры `Obstacle.tscn` (куб 2×1.5×2 + коллизия), слой 4 `cover_hard` |
 | `UnitPlayer1`, `UnitPlayer2`, `UnitEnemy1` | экземпляры `Unit.tscn`, `team` = Player/Player/Enemy |
 | `CameraRig` → `Camera3D` | обзор, WASD + колесо |
 | `SelectionController` | клик и рамка |
@@ -42,6 +42,7 @@ godot --headless --path . res://tests/m1_test_runner.tscn
 
 - В headless `window/stretch` искажает координаты мыши, поэтому тест паузы передаёт событие обработчику напрямую. В реальном окне путь ввода обычный.
 - Если юнит создан скриптом без сцены (как в тестах), тело, коллизия и кольцо достраиваются в `_ready`.
+- Каждый объект арены — один узел: видимая геометрия и коллизия лежат внутри него, поэтому клик во вьюпорте выбирает объект целиком, а не отдельный меш.
 
 ## Следующий шаг
 

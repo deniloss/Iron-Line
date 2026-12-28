@@ -1,14 +1,15 @@
-[gd_scene format=3 uid="uid://bq3ewfv11crp2"]
+[gd_scene load_steps=12 format=3]
 
-[ext_resource type="Script" uid="uid://ceqtjyo0twxbb" path="res://scenes/arenas/test_arena.gd" id="1_arena"]
-[ext_resource type="Script" uid="uid://dg0wixifmtbfq" path="res://systems/camera_rig.gd" id="2_camera"]
-[ext_resource type="Script" uid="uid://bywllhaoffb5a" path="res://systems/selection_controller.gd" id="3_selection"]
-[ext_resource type="Script" uid="uid://i0xuixx73sng" path="res://ui/selection_box.gd" id="4_box"]
-[ext_resource type="Script" uid="uid://cnpimmjnehwjr" path="res://entities/unit.gd" id="5_unit"]
-[ext_resource type="PackedScene" path="res://scenes/entities/Unit.tscn" id="6_unit_scene"]
+[ext_resource type="Script" path="res://scenes/arenas/test_arena.gd" id="1_arena"]
+[ext_resource type="Script" path="res://systems/camera_rig.gd" id="2_camera"]
+[ext_resource type="Script" path="res://systems/selection_controller.gd" id="3_selection"]
+[ext_resource type="Script" path="res://ui/selection_box.gd" id="4_box"]
+[ext_resource type="PackedScene" path="res://scenes/entities/Unit.tscn" id="5_unit_scene"]
+[ext_resource type="PackedScene" path="res://scenes/entities/Obstacle.tscn" id="6_obstacle_scene"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
 albedo_color = Color(0.22, 0.25, 0.2, 1)
+roughness = 1.0
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
 material = SubResource("StandardMaterial3D_ground")
@@ -25,86 +26,58 @@ ambient_light_color = Color(0.55, 0.62, 0.68, 1)
 ambient_light_energy = 0.6
 tonemap_mode = 2
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_obstacle"]
-albedo_color = Color(0.33, 0.31, 0.28, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_obstacle"]
-material = SubResource("StandardMaterial3D_obstacle")
-size = Vector3(2, 1.5, 2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_obstacle"]
-size = Vector3(2, 1.5, 2)
-
-[node name="TestArena" type="Node3D" unique_id=11257286]
+[node name="TestArena" type="Node3D"]
 script = ExtResource("1_arena")
 
-[node name="Ground" type="MeshInstance3D" parent="." unique_id=711099480]
-mesh = SubResource("PlaneMesh_ground")
-
-[node name="GroundBody" type="StaticBody3D" parent="Ground" unique_id=1826861994]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0)
+[node name="Ground" type="StaticBody3D" parent="."]
+collision_layer = 1
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground/GroundBody" unique_id=1519911614]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("PlaneMesh_ground")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+position = Vector3(0, -0.5, 0)
 shape = SubResource("BoxShape3D_ground")
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=878228793]
-transform = Transform3D(0.81915206, 0.46984634, -0.32898995, 0, 0.57357645, 0.81915206, 0.57357645, -0.6710101, 0.46984634, 0, 0, 0)
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-55, -35, 0)
 light_color = Color(1, 0.92, 0.78, 1)
 light_energy = 1.4
 shadow_enabled = true
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1770723345]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_arena")
 
-[node name="ObstacleA" type="StaticBody3D" parent="." unique_id=250089684]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -4)
-collision_layer = 8
-collision_mask = 0
+[node name="ObstacleA" parent="." instance=ExtResource("6_obstacle_scene")]
+position = Vector3(-6, 0, -4)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="ObstacleA" unique_id=1417279540]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
-mesh = SubResource("BoxMesh_obstacle")
+[node name="ObstacleB" parent="." instance=ExtResource("6_obstacle_scene")]
+position = Vector3(6, 0, -4)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="ObstacleA" unique_id=131688486]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
-shape = SubResource("BoxShape3D_obstacle")
+[node name="UnitPlayer1" parent="." instance=ExtResource("5_unit_scene")]
+position = Vector3(-3, 0, 2)
+team = 0
 
-[node name="ObstacleB" type="StaticBody3D" parent="." unique_id=320830868]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -4)
-collision_layer = 8
-collision_mask = 0
+[node name="UnitPlayer2" parent="." instance=ExtResource("5_unit_scene")]
+position = Vector3(0, 0, 2)
+team = 0
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="ObstacleB" unique_id=1221147856]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
-mesh = SubResource("BoxMesh_obstacle")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="ObstacleB" unique_id=1291055695]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
-shape = SubResource("BoxShape3D_obstacle")
-
-[node name="UnitPlayer1" parent="." instance=ExtResource("6_unit_scene")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 2)
-
-[node name="UnitPlayer2" parent="." instance=ExtResource("6_unit_scene")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
-
-[node name="UnitEnemy1" parent="." instance=ExtResource("6_unit_scene")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 2)
+[node name="UnitEnemy1" parent="." instance=ExtResource("5_unit_scene")]
+position = Vector3(3, 0, 2)
 team = 1
 
-[node name="CameraRig" type="Node3D" parent="." unique_id=1420406479]
+[node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("2_camera")
 
-[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=471240030]
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
 
-[node name="SelectionController" type="Node" parent="." unique_id=2000577836]
+[node name="SelectionController" type="Node" parent="."]
 script = ExtResource("3_selection")
 
-[node name="HUD" type="CanvasLayer" parent="." unique_id=2044996008]
+[node name="HUD" type="CanvasLayer" parent="."]
 
-[node name="PauseLabel" type="Label" parent="HUD" unique_id=1536916707]
+[node name="PauseLabel" type="Label" parent="HUD"]
 offset_left = 24.0
 offset_top = 24.0
 offset_right = 400.0
@@ -114,7 +87,7 @@ theme_override_font_sizes/font_size = 20
 text = "M1 · TestArena
 SPACE — пауза: нет"
 
-[node name="SelectionBox" type="Control" parent="HUD" unique_id=253198119]
+[node name="SelectionBox" type="Control" parent="HUD"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

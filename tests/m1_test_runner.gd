@@ -349,7 +349,7 @@ func _check_arena_scene() -> void:
 			enemies += 1
 	_check(players == 2 and enemies == 1, "На арене два своих юнита и один чужой")
 
-	var ground_body: StaticBody3D = arena.get_node_or_null(^"Ground/GroundBody") as StaticBody3D
+	var ground_body: StaticBody3D = arena.get_node_or_null(^"Ground") as StaticBody3D
 	_check(
 		ground_body != null and ground_body.collision_layer == 1,
 		"У земли есть коллизия на слое terrain"
@@ -359,6 +359,10 @@ func _check_arena_scene() -> void:
 	_check(
 		obstacle != null and obstacle.collision_layer == 8,
 		"Препятствие на слое cover_hard"
+	)
+	_check(
+		obstacle != null and obstacle.get_node_or_null(^"MeshInstance3D") != null,
+		"У препятствия есть видимый куб"
 	)
 
 	var controller: Node = arena.get_node_or_null(^"SelectionController")
