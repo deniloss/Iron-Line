@@ -14,7 +14,7 @@ const ACTION_ZOOM_OUT: StringName = &"camera_zoom_out"
 @export var move_speed: float = 18.0
 @export var zoom_step: float = 1.12
 @export var zoom_distance_min: float = 6.0
-@export var zoom_distance_max: float = 30.0
+@export var zoom_distance_max: float = 60.0
 @export var zoom_distance: float = 14.0
 @export_range(5.0, 89.0, 1.0) var pitch_degrees: float = 55.0
 

@@ -20,6 +20,20 @@ var _box: Control
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group(GROUP_SELECTION)
+	EventBus.unit_died.connect(_on_unit_died)
+
+
+func _exit_tree() -> void:
+	if EventBus.unit_died.is_connected(_on_unit_died):
+		EventBus.unit_died.disconnect(_on_unit_died)
+
+
+## Погибший юнит убирается из выделения.
+func _on_unit_died(unit: Unit) -> void:
+	if not _selected.has(unit):
+		return
+	_selected.erase(unit)
+	EventBus.selection_changed.emit(get_selected())
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="UnitProfile" format=3 uid="uid://pb2nlk37gv77"]
+
+[ext_resource type="Script" uid="uid://mmm3chcrvqmb" path="res://data/unit_profile.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/weapons/rifle.tres" id="2_weapon"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"rifleman"
+display_name = "Стрелок"
+weapon = ExtResource("2_weapon")
+sight_range = 30.0

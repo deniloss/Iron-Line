@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UnitProfile" format=3 uid="uid://4ibj71kat6jv"]
+
+[ext_resource type="Script" uid="uid://mmm3chcrvqmb" path="res://data/unit_profile.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/weapons/mg.tres" id="2_weapon"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"mg_team"
+display_name = "Пулемётный расчёт"
+max_health = 120.0
+move_speed = 3.2
+weapon = ExtResource("2_weapon")
+sight_range = 24.0
+suppression_recovery_delay = 3.0

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UnitProfile" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://data/unit_profile.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/weapons/tank_gun.tres" id="2_weapon"]
+[ext_resource type="Resource" path="res://data/armors/tank.tres" id="3_armor"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"tank"
+display_name = "Танк"
+max_health = 400.0
+move_speed = 2.4
+weapon = ExtResource("2_weapon")
+sight_range = 22.0
+suppression_recovery_delay = 2.5
+suppression_recovery_rate = 8.0
+armor = ExtResource("3_armor")

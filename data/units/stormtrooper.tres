@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UnitProfile" format=3 uid="uid://d4ann7xsjug46"]
+
+[ext_resource type="Script" uid="uid://mmm3chcrvqmb" path="res://data/unit_profile.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/weapons/rifle.tres" id="2_weapon"]
+[ext_resource type="Resource" path="res://data/satchels/assault.tres" id="3_satchel"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"stormtrooper"
+display_name = "Штурмовик"
+move_speed = 4.2
+weapon = ExtResource("2_weapon")
+satchel = ExtResource("3_satchel")

@@ -1,0 +1,138 @@
+[gd_scene format=3 uid="uid://dhmktopatd7ag"]
+
+[ext_resource type="Script" uid="uid://e08hg82ef6ow" path="res://scenes/arenas/combat_arena.gd" id="1_arena"]
+[ext_resource type="Script" uid="uid://dg0wixifmtbfq" path="res://systems/camera_rig.gd" id="2_camera"]
+[ext_resource type="Script" uid="uid://bywllhaoffb5a" path="res://systems/selection_controller.gd" id="3_selection"]
+[ext_resource type="Script" uid="uid://i0xuixx73sng" path="res://ui/selection_box.gd" id="4_box"]
+[ext_resource type="PackedScene" path="res://scenes/entities/Unit.tscn" id="5_unit_scene"]
+[ext_resource type="PackedScene" path="res://scenes/entities/Obstacle.tscn" id="6_obstacle_scene"]
+[ext_resource type="Script" uid="uid://0my27ubi448e" path="res://systems/navigation_baker.gd" id="7_nav"]
+[ext_resource type="Script" uid="uid://f8ba4q4uy0qm" path="res://systems/route_view.gd" id="8_route"]
+[ext_resource type="Script" uid="uid://cx2d4ie2l34wr" path="res://systems/order_controller.gd" id="9_orders"]
+[ext_resource type="Script" uid="uid://1mxj7akss86k" path="res://systems/tracer_view.gd" id="10_tracers"]
+[ext_resource type="Resource" uid="uid://d4ann7xsjug46" path="res://data/units/stormtrooper.tres" id="13_07ioh"]
+[ext_resource type="PackedScene" path="res://scenes/entities/SmokeCloud.tscn" id="13_b7vhd"]
+[ext_resource type="PackedScene" path="res://scenes/entities/Tank.tscn" id="15_f3o76"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
+albedo_color = Color(0.22, 0.25, 0.2, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+material = SubResource("StandardMaterial3D_ground")
+size = Vector2(120, 120)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(120, 1, 120)
+
+[sub_resource type="Environment" id="Environment_arena"]
+background_mode = 1
+background_color = Color(0.045, 0.055, 0.07, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.62, 0.68, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 2
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_arena"]
+geometry_parsed_geometry_type = 1
+geometry_source_geometry_mode = 1
+geometry_source_group_name = &"navmesh_source"
+cell_size = 0.5
+
+[node name="CombatArena" type="Node3D" unique_id=562564116]
+script = ExtResource("1_arena")
+
+[node name="Ground" type="StaticBody3D" parent="." unique_id=955356631 groups=["navmesh_source"]]
+collision_mask = 0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground" unique_id=478407016]
+mesh = SubResource("PlaneMesh_ground")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground" unique_id=190759863]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("BoxShape3D_ground")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1526616007]
+transform = Transform3D(0.81915206, 0.46984634, -0.32898995, 0, 0.57357645, 0.81915206, 0.57357645, -0.6710101, 0.46984634, 0, 0, 0)
+light_color = Color(1, 0.92, 0.78, 1)
+light_energy = 1.4
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=510686282]
+environment = SubResource("Environment_arena")
+
+[node name="ObstacleA" parent="." unique_id=1742925388 instance=ExtResource("6_obstacle_scene")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 0)
+
+[node name="ObstacleA2" parent="." unique_id=2125923135 instance=ExtResource("6_obstacle_scene")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.999161, 0, 8.999321)
+
+[node name="ObstacleB2" parent="." unique_id=547650395 instance=ExtResource("6_obstacle_scene")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.227898, 0, -4.7396326)
+
+[node name="ObstacleB" parent="." unique_id=1430917874 instance=ExtResource("6_obstacle_scene")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2278976, 0, 0)
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=1967730310]
+navigation_mesh = SubResource("NavigationMesh_arena")
+script = ExtResource("7_nav")
+
+[node name="RouteView" type="MeshInstance3D" parent="." unique_id=1352524306]
+script = ExtResource("8_route")
+
+[node name="TracerView" type="MeshInstance3D" parent="." unique_id=1208404115]
+script = ExtResource("10_tracers")
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=284371902]
+script = ExtResource("2_camera")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=1318573270]
+
+[node name="SelectionController" type="Node" parent="." unique_id=1373802033]
+script = ExtResource("3_selection")
+
+[node name="OrderController" type="Node" parent="." unique_id=867230860]
+script = ExtResource("9_orders")
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=447869420]
+
+[node name="PauseLabel" type="Label" parent="HUD" unique_id=950776147]
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 420.0
+offset_bottom = 96.0
+theme_override_colors/font_color = Color(0.93, 0.9, 0.78, 1)
+theme_override_font_sizes/font_size = 20
+text = "M2 · CombatArena
+SPACE — пауза: нет"
+
+[node name="SelectionBox" type="Control" parent="HUD" unique_id=297348825]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_box")
+
+[node name="SmokeCloud" parent="." unique_id=395162652 instance=ExtResource("13_b7vhd")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.075771, 9.536743e-07, -2.2324643)
+radius = 10.0
+
+[node name="EnemyTank" parent="." unique_id=1511046300 instance=ExtResource("15_f3o76")]
+transform = Transform3D(0.0436382, 0, -0.9990474, 0, 1, 0, 0.9990474, 0, 0.0436382, -2.549726, 0, 8.262256)
+
+[node name="Unit" parent="." unique_id=902308550 instance=ExtResource("5_unit_scene")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.929928, 0.023614075, 11.342366)
+team = 1
+profile = ExtResource("13_07ioh")
+
+[node name="Unit" parent="Unit" unique_id=969450173 instance=ExtResource("5_unit_scene")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.316332, 0.023614075, 1.8022966)
+team = 1
+profile = ExtResource("13_07ioh")
+
+[node name="Unit" parent="Unit/Unit" unique_id=761528393 instance=ExtResource("5_unit_scene")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.740965, 0.023614071, -1.9924078)
+team = 1
+profile = ExtResource("13_07ioh")

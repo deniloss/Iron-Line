@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WeaponProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/weapon_profile.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"tank_gun"
+display_name = "Танковая пушка"
+damage = 80.0
+shot_interval = 2.5
+fire_range = 24.0
+hit_chance = 0.55
+suppression = 20.0
+penetration = 70.0

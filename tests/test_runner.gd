@@ -117,8 +117,8 @@ func _check_main_scene() -> void:
 	add_child(instance)
 	await get_tree().process_frame
 
-	var label: Label = instance.get_node("TestArena/HUD/PauseLabel") as Label
-	_check(label != null, "В TestArena есть HUD-индикатор паузы")
+	var label: Label = instance.get_node_or_null("CombatArena/HUD/PauseLabel") as Label
+	_check(label != null, "В главной сцене есть HUD-индикатор паузы")
 	if label == null:
 		instance.queue_free()
 		return

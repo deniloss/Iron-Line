@@ -414,6 +414,13 @@ func _check_orders() -> void:
 	var path: PackedVector3Array = NavigationServer3D.map_get_path(
 		map, Vector3(-3, 0, 2), Vector3(6, 0, 6), true
 	)
+	# Навмеш печётся после process_frame, а карта синхронизируется на физическом кадре.
+	# Ждём готовности карты (до 30 физических кадров), чтобы проверка не зависела от тайминга.
+	for _attempt: int in 30:
+		if path.size() >= 2:
+			break
+		await get_tree().physics_frame
+		path = NavigationServer3D.map_get_path(map, Vector3(-3, 0, 2), Vector3(6, 0, 6), true)
 	_check(path.size() >= 2, "Навигационная сетка арены испечена")
 
 	unit.call("clear_orders")
