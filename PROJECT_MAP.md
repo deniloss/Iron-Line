@@ -12,9 +12,11 @@
 | `docs/reports/` | Отчёты по этапам; M0 — `2026-12-28-m0-karkas.md` |
 | `autoload/game_state.gd` | Тактическая пауза (`is_paused`, `toggle_pause`, `set_paused`) |
 | `autoload/event_bus.gd` | Глобальные сигналы; сейчас `pause_changed` |
+| `systems/camera_rig.gd` | `CameraRig`: движение WASD и зум колесом, работает на паузе (`Always`) |
 | `scenes/main.tscn` | Точка входа матча; инстансит `TestArena` |
 | `scenes/arenas/TestArena.tscn` | Песочница M0: земля, свет, камера, HUD паузы |
 | `scenes/arenas/test_arena.gd` | Обновляет HUD по `EventBus.pause_changed` |
 | `tests/test_runner.tscn`, `tests/test_runner.gd` | Headless-проверки M0 |
+| `tests/m1_test_runner.tscn`, `tests/m1_test_runner.gd` | Headless-проверки M1: камера |
 
-Плановые системы M1–M5 (`systems/`, `simulation/`, `data/`, `entities/`, `ui/`) в PROJECT_MAP появятся вместе с файлами.
+Папка `systems/` заведена в M1. Плановые `simulation/`, `data/`, `entities/`, `ui/` появятся вместе с файлами.

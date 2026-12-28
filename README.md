@@ -19,3 +19,13 @@ godot --headless --path . res://tests/test_runner.tscn
 Ожидаемый результат: `M0 tests: ... checks, 0 failed`, код выхода 0.
 
 Подробности этапа — в `docs/roadmap.md` и `docs/reports/2026-12-28-m0-karkas.md`.
+
+## Проверка M1
+
+```bash
+godot --headless --path . res://tests/m1_test_runner.tscn
+```
+
+Ожидаемый результат: `M1 tests: ... checks, 0 failed`, код выхода 0.
+
+Камера: WASD — движение, колесо — зум; работает и на паузе.
