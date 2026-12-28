@@ -10,6 +10,7 @@ const GROUP_UNITS: StringName = &"units"
 const LAYER_TERRAIN: int = 1
 const LAYER_UNITS_PLAYER: int = 2
 const LAYER_UNITS_ENEMY: int = 3
+const LAYER_COVER_HARD: int = 4
 const LAYER_SELECTABLE: int = 6
 
 const BODY_RADIUS: float = 0.4
@@ -122,7 +123,14 @@ func set_selected(value: bool) -> void:
 func _apply_layers() -> void:
 	var unit_layer: int = LAYER_UNITS_PLAYER if team == Team.PLAYER else LAYER_UNITS_ENEMY
 	collision_layer = (1 << (unit_layer - 1)) | (1 << (LAYER_SELECTABLE - 1))
-	collision_mask = 1 << (LAYER_TERRAIN - 1)
+	# Юнит упирается в землю, препятствия и других юнитов. Дым (слой 5) и `selectable` (слой 6)
+	# физически не блокируют: дым режет только линию видимости, `selectable` нужен для луча выбора.
+	collision_mask = (
+		(1 << (LAYER_TERRAIN - 1))
+		| (1 << (LAYER_UNITS_PLAYER - 1))
+		| (1 << (LAYER_UNITS_ENEMY - 1))
+		| (1 << (LAYER_COVER_HARD - 1))
+	)
 
 
 func _build_primitive_body() -> void:

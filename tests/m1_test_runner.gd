@@ -60,6 +60,7 @@ func _run() -> void:
 	await _check_arena_scene()
 	await _check_orders()
 	await _check_time_scale()
+	await _check_obstacle_collision()
 
 
 func _check_input_actions() -> void:
@@ -479,6 +480,56 @@ func _check_orders() -> void:
 
 func _flat_distance(from_point: Vector3, to_point: Vector3) -> float:
 	return Vector2(from_point.x - to_point.x, from_point.z - to_point.z).length()
+
+
+func _check_obstacle_collision() -> void:
+	var packed: PackedScene = load(ARENA_SCENE_PATH) as PackedScene
+	if packed == null:
+		_check(false, "Сцена арены загружается для проверки коллизий")
+		return
+
+	var arena: Node = packed.instantiate()
+	add_child(arena)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+	var unit: Node3D = arena.get_node_or_null(^"UnitPlayer1") as Node3D
+	_check(unit != null, "Юнит арены доступен для проверки коллизий")
+	if unit == null:
+		arena.queue_free()
+		return
+
+	var body: CollisionObject3D = unit as CollisionObject3D
+	_check((body.collision_mask & (1 << 0)) != 0, "Юнит сталкивается с землёй")
+	_check((body.collision_mask & (1 << 3)) != 0, "Юнит сталкивается с препятствиями")
+	_check(
+		(body.collision_mask & (1 << 1)) != 0 and (body.collision_mask & (1 << 2)) != 0,
+		"Юнит сталкивается с другими юнитами"
+	)
+	_check((body.collision_mask & (1 << 5)) == 0, "Дым не блокирует движение")
+
+	GameState.set_time_scale(3.0)
+	unit.call("clear_orders")
+	unit.global_position = Vector3(-6, 0, -1.5)
+	unit.call("order_move", Vector3(-6, 0, -5))
+	for _i: int in 90:
+		await get_tree().physics_frame
+
+	var inside_x: bool = absf(unit.global_position.x + 6.0) < 0.9
+	var inside_z: bool = absf(unit.global_position.z + 4.0) < 0.9
+	_check(
+		not (inside_x and inside_z),
+		"Юнит не заходит внутрь препятствия (позиция %0.2f, %0.2f)" % [
+			unit.global_position.x, unit.global_position.z
+		]
+	)
+
+	GameState.set_time_scale(1.0)
+	unit.call("clear_orders")
+	arena.queue_free()
+	await get_tree().process_frame
 
 
 func _check_time_scale() -> void:
