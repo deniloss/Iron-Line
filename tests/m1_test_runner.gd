@@ -425,6 +425,31 @@ func _check_orders() -> void:
 		"Маршрут выделенного юнита нарисован"
 	)
 
+	var material: StandardMaterial3D = route_view.get("_material") as StandardMaterial3D
+	_check(
+		material != null and not material.no_depth_test,
+		"Линия маршрута не рисуется поверх моделей"
+	)
+
+	GameState.set_paused(true)
+	unit.global_position = Vector3(-3, 0, 2)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var route_points: Array = route_view.call("get_last_points")
+	_check(
+		route_points.size() > 0 and _flat_distance(route_points[0], Vector3(-3, 0, 2)) < 0.2,
+		"Маршрут начинается от текущей позиции юнита"
+	)
+
+	unit.global_position = Vector3(1, 0, 1)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	route_points = route_view.call("get_last_points")
+	_check(
+		route_points.size() > 0 and _flat_distance(route_points[0], Vector3(1, 0, 1)) < 0.2,
+		"Пройденная часть маршрута убирается"
+	)
+
 	GameState.set_paused(true)
 	var paused_start: Vector3 = unit.global_position
 	for _i: int in 10:
@@ -444,6 +469,10 @@ func _check_orders() -> void:
 	unit.call("clear_orders")
 	arena.queue_free()
 	await get_tree().process_frame
+
+
+func _flat_distance(from_point: Vector3, to_point: Vector3) -> float:
+	return Vector2(from_point.x - to_point.x, from_point.z - to_point.z).length()
 
 
 func _check(condition: bool, description: String) -> void:
