@@ -85,3 +85,10 @@
 - **Поля-прокси:** в `Unit` добавлена группа `Характеристики`: `max_health`, `move_speed`, `sight_range`, `weapon_damage`, `weapon_range`, `weapon_interval`, `weapon_hit_chance`, `weapon_suppression`, `weapon_penetration`, `satchel_charges`, `satchel_range`, `front_armor`, `side_armor`, `rear_armor`, `tracks_armor`, `turn_speed_degrees`, `fire_arc_degrees`. Геттеры читают `UnitProfile`/`WeaponProfile`/`SatchelProfile`/`ArmorProfile`; значения видны и редактируются при выборе юнита.
 - **Copy-on-write:** сеттер при изменении значения вызывает `_ensure_unique_profile()` — копию `UnitProfile` с явными копиями вложенных `weapon`, `satchel`, `armor` (`duplicate(true)` внешние `.tres` не копирует). Копия помечается `resource_local_to_scene = true`. Общий `.tres` и другие юниты не меняются. `profile` получил сеттер, который синхронизирует `_weapon` с новым профилем.
 - **Move Speed:** старый конфликт убран — `move_speed` и `max_health` теперь прокси-свойства; `_ready` больше не перезаписывает их из профиля. Для юнита без профиля (кубик M1) действуют резервные значения 4.0 / 100.0. Правка `satchel_charges` до старта попадает в `satchel_charges_left` в `_ready`.
+
+## DR-014 — @tool для «Характеристик» в инспекторе
+
+- **Статус:** принято, 2026-12-28; исправление бага «в инспекторе нули».
+- **Причина:** без `@tool` редактор не выполняет GDScript и не вызывает геттеры прокси-полей; в игре они работали, поэтому headless-тесты были зелёными.
+- **Решение:** `Unit`, `Tank`, `FieldGun` помечены `@tool`. В `Unit` и `Tank` `_ready()` и `_physics_process()` при `Engine.is_editor_hint()` сразу выходят, так что в редакторе работают только геттеры/сеттеры «Характеристик», без игровой инициализации и симуляции.
+- **Следствие:** новые наследники `Unit` тоже должны иметь `@tool` и защитный выход из игровых циклов в редакторе; иначе «Характеристики» снова покажут нули.

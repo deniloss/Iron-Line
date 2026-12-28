@@ -1,3 +1,4 @@
+@tool
 class_name Unit
 extends CharacterBody3D
 ## Юнит M1–M3: сторона, выделение, движение по приказам и бой по профилю.
@@ -6,6 +7,8 @@ extends CharacterBody3D
 ## Без профиля юнит остаётся «кубиком» M1: ходит, но не стреляет.
 ## Тело, коллизия, кольца выделения/видимости и полоска здоровья — примитивы,
 ## создаются в `_ready`, если их нет в сцене.
+## `@tool` нужен, чтобы редактор вызывал геттеры прокси-полей «Характеристики»
+## и показывал значения профиля в инспекторе. Игровая логика в редакторе отключена.
 
 enum Team { PLAYER, ENEMY }
 
@@ -261,6 +264,10 @@ func _set_armor_number(field: StringName, value: float) -> void:
 
 
 func _ready() -> void:
+	# В редакторе выполняются только геттеры/сеттеры «Характеристик» (нужен @tool),
+	# но не игровая инициализация сцены.
+	if Engine.is_editor_hint():
+		return
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_to_group(GROUP_UNITS)
 	_apply_layers()
@@ -297,6 +304,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
 	if _dead:
 		return
 	_tick_suppression(delta)

@@ -1,3 +1,4 @@
+@tool
 class_name FieldGun
 extends Unit
 ## Полевая пушка M3. Статична (move_speed = 0 в профиле), медленно доворачивает орудие

@@ -1,3 +1,4 @@
+@tool
 class_name Tank
 extends Unit
 ## Танк M3. Броня и здоровье — из `UnitProfile` (`.tres`), подвижность — `mobility`.
@@ -15,6 +16,8 @@ const TURN_RATE_DEGREES: float = 70.0
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		return
 	super._ready()
 	# Башня лежит в Tank.tscn для редактора; в бою красим её в цвет стороны.
 	var turret: MeshInstance3D = get_node_or_null(^"Turret") as MeshInstance3D
@@ -23,6 +26,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
 	super._physics_process(delta)
 	if is_alive():
 		_face_travel_direction(delta)

@@ -35,6 +35,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	_check_data()
+	_check_inspector_tool_scripts()
 	await _check_unit_stat_proxies()
 	_check_armor_math()
 	await _check_armor_unit()
@@ -116,12 +117,40 @@ func _check_data() -> void:
 # --- Характеристики в инспекторе Unit --------------------------------------
 
 
+## Без @tool редактор не вызывает геттеры прокси-полей и показывает нули.
+func _check_inspector_tool_scripts() -> void:
+	print("UnitInspectorToolTest")
+	for path: String in [
+		"res://entities/unit.gd",
+		"res://entities/tank.gd",
+		"res://entities/field_gun.gd",
+	]:
+		var script: Script = load(path) as Script
+		_check(script != null and script.is_tool(), "%s — @tool для геттеров инспектора" % path)
+
+
 func _check_unit_stat_proxies() -> void:
 	print("UnitStatProxyTest")
 	var storm_profile: UnitProfile = load(STORMTROOPER_PROFILE_PATH) as UnitProfile
 	if storm_profile == null or storm_profile.weapon == null or storm_profile.satchel == null:
 		_check(false, "Профиль штурмовика доступен для проверки прокси-полей")
 		return
+
+	# Инспектор читает поля до входа сцены в дерево, когда _ready ещё не выполнялся.
+	var preview: Unit = (
+		(load("res://scenes/entities/Unit.tscn") as PackedScene).instantiate() as Unit
+	)
+	preview.profile = storm_profile
+	_check(
+		is_equal_approx(preview.sight_range, storm_profile.sight_range)
+		and is_equal_approx(preview.weapon_range, storm_profile.weapon.fire_range),
+		"До _ready прокси-поля видят дальность из профиля, как в инспекторе"
+	)
+	_check(
+		preview.satchel_charges == storm_profile.satchel.charges,
+		"До _ready Satchel Charges виден из профиля"
+	)
+	preview.free()
 
 	var unit: Unit = _spawn_unit(storm_profile, Unit.Team.PLAYER, Vector3(80, 0, 0))
 	var other: Unit = _spawn_unit(storm_profile, Unit.Team.PLAYER, Vector3(100, 0, 0))
