@@ -1,0 +1,21 @@
+# Iron Line / Trench Command
+
+Минималистичная 3D RTS с тактической паузой о Первой мировой войне. Godot 4.8, GDScript.
+
+## Запуск
+
+1. Открыть `project.godot` в Godot 4.8.x.
+2. Нажать F5. Стартовая сцена — `scenes/main.tscn`.
+3. Space включает и снимает тактическую паузу.
+
+## Проверка M0
+
+Из корня проекта:
+
+```bash
+godot --headless --path . res://tests/test_runner.tscn
+```
+
+Ожидаемый результат: `M0 tests: ... checks, 0 failed`, код выхода 0.
+
+Подробности этапа — в `docs/roadmap.md` и `docs/reports/2026-12-28-m0-karkas.md`.

@@ -1,0 +1,11 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# Повреждённый исходник Word; канонический концепт — docs/concept.md.
+# Убрать строку после замены файла исправной копией.
+/Концепт.docx
