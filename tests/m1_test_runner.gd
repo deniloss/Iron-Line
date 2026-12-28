@@ -8,6 +8,11 @@ const SELECTION_SCRIPT_PATH: String = "res://systems/selection_controller.gd"
 const SELECTION_BOX_SCRIPT_PATH: String = "res://ui/selection_box.gd"
 const ARENA_SCENE_PATH: String = "res://scenes/arenas/TestArena.tscn"
 const UNITS_GROUP: StringName = &"units"
+const TIME_SCALE_ACTIONS: Array[StringName] = [
+	&"time_scale_1",
+	&"time_scale_2",
+	&"time_scale_3",
+]
 const MOVE_ACTIONS: Array[StringName] = [
 	&"camera_forward",
 	&"camera_back",
@@ -54,6 +59,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	await _check_arena_scene()
 	await _check_orders()
+	await _check_time_scale()
 
 
 func _check_input_actions() -> void:
@@ -473,6 +479,83 @@ func _check_orders() -> void:
 
 func _flat_distance(from_point: Vector3, to_point: Vector3) -> float:
 	return Vector2(from_point.x - to_point.x, from_point.z - to_point.z).length()
+
+
+func _check_time_scale() -> void:
+	for action: StringName in TIME_SCALE_ACTIONS:
+		_check(InputMap.has_action(action), "В input map есть действие %s" % action)
+
+	var observed: Array[float] = []
+	var record: Callable = func(scale: float) -> void: observed.append(scale)
+	EventBus.time_scale_changed.connect(record)
+
+	GameState.set_time_scale(1.0)
+	GameState.set_time_scale(2.0)
+	_check(is_equal_approx(Engine.time_scale, 2.0), "×2 меняет масштаб времени движка")
+	GameState.set_time_scale(3.0)
+	_check(is_equal_approx(Engine.time_scale, 3.0), "×3 меняет масштаб времени движка")
+	_check(observed.size() == 2, "Смена скорости публикует time_scale_changed")
+	GameState.set_time_scale(0.0)
+	_check(is_equal_approx(Engine.time_scale, 1.0), "Недопустимая скорость приводится к ×1")
+	EventBus.time_scale_changed.disconnect(record)
+
+	var packed: PackedScene = load(ARENA_SCENE_PATH) as PackedScene
+	if packed == null:
+		_check(false, "Сцена арены загружается для проверки скорости")
+		return
+
+	var arena: Node = packed.instantiate()
+	add_child(arena)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+	var unit: Node3D = arena.get_node_or_null(^"UnitPlayer1") as Node3D
+	if unit == null:
+		_check(false, "Юнит арены доступен для проверки скорости")
+		arena.queue_free()
+		return
+
+	GameState.set_time_scale(3.0)
+	unit.call("clear_orders")
+	unit.global_position = Vector3(-3, 0, 2)
+	unit.call("order_move", Vector3(6, 0, 6))
+	GameState.set_paused(true)
+	var paused_start: Vector3 = unit.global_position
+	for _i: int in 10:
+		await get_tree().physics_frame
+	_check(
+		unit.global_position.distance_to(paused_start) < 0.01,
+		"На паузе ×3 юнит стоит на месте"
+	)
+	GameState.set_paused(false)
+
+	GameState.set_time_scale(1.0)
+	unit.global_position = Vector3(-3, 0, 2)
+	unit.call("order_move", Vector3(6, 0, 6))
+	var slow_start: Vector3 = unit.global_position
+	for _i: int in 20:
+		await get_tree().physics_frame
+	var slow_distance: float = unit.global_position.distance_to(slow_start)
+
+	GameState.set_time_scale(3.0)
+	unit.global_position = Vector3(-3, 0, 2)
+	unit.call("order_move", Vector3(6, 0, 6))
+	var fast_start: Vector3 = unit.global_position
+	for _i: int in 20:
+		await get_tree().physics_frame
+	var fast_distance: float = unit.global_position.distance_to(fast_start)
+
+	_check(
+		fast_distance > slow_distance * 1.5,
+		"На ×3 юнит проходит больше, чем на ×1 (%0.2f против %0.2f)" % [fast_distance, slow_distance]
+	)
+
+	GameState.set_time_scale(1.0)
+	unit.call("clear_orders")
+	arena.queue_free()
+	await get_tree().process_frame
 
 
 func _check(condition: bool, description: String) -> void:

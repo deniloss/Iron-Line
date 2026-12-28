@@ -1,24 +1,42 @@
 extends Node
-## Общее состояние матча: тактическая пауза.
+## Общее состояние матча: тактическая пауза и скорость времени.
 ## Узел всегда активен, чтобы принимать ввод и на паузе.
 
 const PAUSE_ACTION: StringName = &"toggle_pause"
+const TIME_SCALE_ACTIONS: Array[StringName] = [
+	&"time_scale_1",
+	&"time_scale_2",
+	&"time_scale_3",
+]
+const TIME_SCALE_MIN: float = 1.0
+const TIME_SCALE_MAX: float = 3.0
 
 var is_paused: bool:
 	get:
 		return _is_paused
+
+var time_scale: float = 1.0
 
 var _is_paused: bool = false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	time_scale = 1.0
+	Engine.time_scale = 1.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(PAUSE_ACTION):
 		toggle_pause()
 		get_viewport().set_input_as_handled()
+		return
+
+	for index: int in TIME_SCALE_ACTIONS.size():
+		if event.is_action_pressed(TIME_SCALE_ACTIONS[index]):
+			set_time_scale(float(index + 1))
+			get_viewport().set_input_as_handled()
+			return
 
 
 func toggle_pause() -> void:
@@ -31,3 +49,13 @@ func set_paused(value: bool) -> void:
 	_is_paused = value
 	get_tree().paused = value
 	EventBus.pause_changed.emit(value)
+
+
+## Скорость симуляции: ×1, ×2 или ×3. Значения вне диапазона приводятся к ×1.
+func set_time_scale(value: float) -> void:
+	var clamped: float = clampf(value, TIME_SCALE_MIN, TIME_SCALE_MAX)
+	if is_equal_approx(time_scale, clamped):
+		return
+	time_scale = clamped
+	Engine.time_scale = clamped
+	EventBus.time_scale_changed.emit(clamped)

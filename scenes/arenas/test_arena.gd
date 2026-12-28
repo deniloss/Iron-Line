@@ -1,22 +1,32 @@
 extends Node3D
-## Минимальная арена M0: показывает состояние тактической паузы.
+## Минимальная арена M1: показывает состояние тактической паузы и скорость времени.
 
 @onready var _pause_label: Label = $HUD/PauseLabel
 
 
 func _ready() -> void:
 	EventBus.pause_changed.connect(_on_pause_changed)
-	_refresh_pause_label(GameState.is_paused)
+	EventBus.time_scale_changed.connect(_on_time_scale_changed)
+	_refresh_label()
 
 
 func _exit_tree() -> void:
 	if EventBus.pause_changed.is_connected(_on_pause_changed):
 		EventBus.pause_changed.disconnect(_on_pause_changed)
+	if EventBus.time_scale_changed.is_connected(_on_time_scale_changed):
+		EventBus.time_scale_changed.disconnect(_on_time_scale_changed)
 
 
-func _on_pause_changed(is_paused: bool) -> void:
-	_refresh_pause_label(is_paused)
+func _on_pause_changed(_is_paused: bool) -> void:
+	_refresh_label()
 
 
-func _refresh_pause_label(is_paused: bool) -> void:
-	_pause_label.text = "M0 · TestArena\nSPACE — пауза: %s" % ("ДА" if is_paused else "нет")
+func _on_time_scale_changed(_scale: float) -> void:
+	_refresh_label()
+
+
+func _refresh_label() -> void:
+	_pause_label.text = "M1 · TestArena\nSPACE — пауза: %s · скорость ×%d" % [
+		"ДА" if GameState.is_paused else "нет",
+		int(GameState.time_scale),
+	]

@@ -10,7 +10,7 @@
 | `docs/roadmap.md` | Этапы M0–M5 и критерии приёмки |
 | `docs/DECISIONS.md` | Короткий лог архитектурных решений (`DR-001`…`DR-005`) |
 | `docs/reports/` | Отчёты по этапам; M0 — `2026-12-28-m0-karkas.md` |
-| `autoload/game_state.gd` | Тактическая пауза (`is_paused`, `toggle_pause`, `set_paused`) |
+| `autoload/game_state.gd` | Тактическая пауза и скорость времени (`is_paused`, `toggle_pause`, `set_time_scale`) |
 | `autoload/event_bus.gd` | Глобальные сигналы: `pause_changed`, `selection_changed` |
 | `entities/unit.gd` | `Unit`: сторона (`player`/`enemy`), слои 2/3 + 6, кольцо, очередь приказов и движение через `NavigationAgent3D` |
 | `scenes/entities/Unit.tscn` | Юнит: капсула, коллизия, кольцо выделения — виден и двигается в редакторе |
