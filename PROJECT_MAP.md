@@ -9,6 +9,7 @@
 | `docs/concept.md` | Канонический GDD, доктрины (оборона/атака) и ядро (LOS, броня, подавление) |
 | `docs/roadmap.md` | Этапы M0–M5 и критерии приёмки |
 | `docs/DECISIONS.md` | Короткий лог архитектурных решений (`DR-001`…`DR-005`) |
+| `docs/BACKLOG.md` | Известные долги и отложенные задачи (`BL-xxx`) |
 | `docs/reports/` | Отчёты по этапам; M0 — `2026-12-28-m0-karkas.md` |
 | `autoload/game_state.gd` | Тактическая пауза и скорость времени (`is_paused`, `toggle_pause`, `set_time_scale`) |
 | `autoload/event_bus.gd` | Глобальные сигналы: `pause_changed`, `selection_changed` |
