@@ -81,7 +81,7 @@ func _rebuild() -> void:
 		return
 	var has_segment: bool = false
 	for unit: Unit in units:
-		if unit.get_route_points().size() >= 2:
+		if unit.get_display_path().size() >= 2:
 			has_segment = true
 			break
 	if not has_segment:
@@ -89,7 +89,7 @@ func _rebuild() -> void:
 
 	_immediate.surface_begin(Mesh.PRIMITIVE_LINES, _material)
 	for unit: Unit in units:
-		var points: Array[Vector3] = unit.get_route_points()
+		var points: Array[Vector3] = unit.get_display_path()
 		if points.size() < 2:
 			continue
 		for index: int in range(points.size() - 1):

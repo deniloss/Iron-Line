@@ -14,6 +14,8 @@ static func has_line_of_sight(world: World3D, from: Vector3, to: Vector3) -> boo
 		return false
 	if from.is_equal_approx(to):
 		return true
+	PerfCounters.los_checks += 1
+	PerfCounters.raycasts += 1
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		from, to, BLOCKER_MASK
 	)

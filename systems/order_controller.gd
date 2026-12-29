@@ -29,10 +29,35 @@ func _unhandled_input(event: InputEvent) -> void:
 	if selection == null:
 		return
 
-	var queue: bool = mouse.shift_pressed
-	for unit: Unit in selection.call("get_selected"):
-		unit.order_move(point, queue)
+	var units: Array[Unit] = []
+	units.assign(selection.call("get_selected"))
+	issue_order(point, mouse.shift_pressed, units)
 	get_viewport().set_input_as_handled()
+
+
+## Раздать приказ по выбранным юнитам. Отряд получает отдельные слоты построения,
+## одиночный юнит идёт прямо в точку. Публичный метод — для тестов и будущих клавиш.
+func issue_order(point: Vector3, queue: bool = false, units: Array[Unit] = []) -> void:
+	var targets: Array[Unit] = []
+	targets.assign(units)
+	if targets.is_empty():
+		var selection: Node = get_tree().get_first_node_in_group(GROUP_SELECTION)
+		if selection == null:
+			return
+		targets.assign(selection.call("get_selected"))
+	if targets.is_empty():
+		return
+	if targets.size() == 1:
+		targets[0].order_move(point, queue)
+		return
+	var slots: Array[Vector3] = Formation.build_slots(targets, point)
+	if slots.size() != targets.size():
+		# Построение не сложилось — не оставляем юнитов без приказа.
+		for unit: Unit in targets:
+			unit.order_move(point, queue)
+		return
+	for index: int in targets.size():
+		targets[index].order_move(slots[index], queue)
 
 
 ## Точка на земле под курсором; `null`, если луч не попал в слой `terrain`.

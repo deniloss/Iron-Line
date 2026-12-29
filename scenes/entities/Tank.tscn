@@ -30,6 +30,8 @@ size = Vector3(2.1, 1.1, 3.1)
 script = ExtResource("1_tank")
 profile = ExtResource("2_profile")
 team = 0
+route_clearance = 2.1
+arrival_radius = 1.0
 
 [node name="Body" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0.55, 0)

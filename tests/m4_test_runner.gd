@@ -39,6 +39,7 @@ func _run() -> void:
 	await _check_scenario_controller()
 	await _check_ai_controller()
 	await _check_arena_scene()
+	await _check_tank_trench_passage()
 	await _check_game_state_reset()
 
 
@@ -420,6 +421,17 @@ func _check_arena_scene() -> void:
 	var hud: FrontlineHUD = arena.get_node_or_null(^"HUD") as FrontlineHUD
 	_check(hud != null, "На арене есть HUD M4")
 	_check(hud != null and hud.get_node_or_null(^"PauseLabel") is Label, "HUD хранит PauseLabel по прежнему пути")
+	var selection_box: Control = arena.get_node_or_null(^"HUD/SelectionBox") as Control
+	_check(selection_box != null, "В HUD есть рамка выделения")
+	_check(
+		selection_box != null and selection_box.is_in_group(&"selection_box"),
+		"Рамка выделения зарегистрирована в группе selection_box"
+	)
+	if selection_box != null:
+		selection_box.call("show_rect", Vector2(10.0, 10.0), Vector2(110.0, 80.0))
+		_check(selection_box.visible, "Рамка выделения показывается по протяжке")
+		selection_box.call("hide_rect")
+		_check(not selection_box.visible, "Рамка выделения скрывается")
 	_check(hud != null and "пауза: ДА" in hud.get_status_text(), "HUD показывает тактическую паузу")
 	_check(hud != null and "Свои: 6" in hud.get_status_text(), "HUD показывает счётчик своих")
 	_check(hud != null and "Противник: 6" in hud.get_status_text(), "HUD показывает счётчик противника")
@@ -440,6 +452,67 @@ func _check_arena_scene() -> void:
 		EventBus.match_ended.emit(true)
 		_check(hud.is_result_visible(), "HUD показывает экран победы/поражения")
 		_check(hud.get_result_title_text() == "ПОБЕДА", "Экран результата подписан «ПОБЕДА»")
+	await _cleanup_all()
+
+
+## Регрессия запаса маршрута: танк с зазором 2,1 м всё равно проходит в проход 4 м
+## между брустверами, а не упирается в них.
+func _check_tank_trench_passage() -> void:
+	GameState.reset_for_new_match()
+	var packed: PackedScene = load(ARENA_SCENE_PATH) as PackedScene
+	if packed == null:
+		_check(false, "FrontlineArena загружается для проверки прохода танка")
+		return
+	var arena: Node3D = packed.instantiate() as Node3D
+	if arena == null:
+		_check(false, "FrontlineArena создаёт сцену для проверки прохода танка")
+		return
+	_roots.append(arena)
+	add_child(arena)
+	await _wait_process(3)
+	await _wait_physics(5)
+
+	# На время проверки бой не нужен: ИИ и противники стоят, танк просто идёт.
+	var ai: EnemyAIController = arena.get_node_or_null(^"EnemyAI") as EnemyAIController
+	if ai != null:
+		ai.set_physics_process(false)
+	var scenario: ScenarioController = arena.get_node_or_null(^"ScenarioController") as ScenarioController
+	if scenario != null:
+		scenario.set_physics_process(false)
+	for enemy: Unit in _living_units(arena, Unit.Team.ENEMY):
+		enemy.set_physics_process(false)
+	# Свою пехоту уводим с дороги: иначе танк упирается в стоящего штурмовика,
+	# а проверяем мы проход через бруствер, а не расталкивание своих.
+	var escort_index: int = 0
+	for escort: Unit in _living_units(arena, Unit.Team.PLAYER):
+		if escort is Tank or escort is FieldGun:
+			continue
+		escort.global_position = Vector3(-16.0 + float(escort_index) * 2.0, 0.0, 16.0)
+		escort.clear_orders()
+		escort_index += 1
+
+	var tank: Tank = arena.get_node_or_null(^"PlayerForces/PlayerTank") as Tank
+	_check(tank != null, "Танк игрока доступен для проверки прохода")
+	if tank == null:
+		await _cleanup_all()
+		return
+	_check(is_equal_approx(tank.route_clearance, 2.1), "У танка запас маршрута 2,1 м")
+
+	tank.global_position = Vector3(0.0, 0.0, 17.5)
+	tank.clear_orders()
+	tank.order_move(Vector3(-2.0, 0.0, 2.0))
+	GameState.set_time_scale(2.0)
+	await _wait_physics(300)
+	GameState.set_time_scale(1.0)
+
+	_check(
+		tank.global_position.z < 9.0,
+		"Танк прошёл через проход в траншее (z=%0.2f)" % tank.global_position.z
+	)
+	_check(
+		tank.global_position.x > -4.5 and tank.global_position.x < 0.5,
+		"Танк прошёл через проход, а не сквозь бруствер (x=%0.2f)" % tank.global_position.x
+	)
 	await _cleanup_all()
 
 

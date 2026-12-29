@@ -36,6 +36,7 @@ func _run() -> void:
 	await _check_suppression_from_fire()
 	await _check_health_and_death()
 	await _check_firing_and_tracer()
+	await _check_tracer_ring_buffer()
 	await _check_combat_arena()
 
 
@@ -463,6 +464,9 @@ func _check_firing_and_tracer() -> void:
 		"Попадание снимает урон оружия"
 	)
 	_check(tracer_view.get_active_count() > 0, "Выстрел создаёт трассер")
+	# Меш пересобирается отложенно (один раз за физический кадр) — ждём сборку.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 	var tracer_mesh: ImmediateMesh = tracer_view.mesh as ImmediateMesh
 	_check(
 		tracer_mesh != null and tracer_mesh.get_surface_count() > 0,
@@ -481,6 +485,75 @@ func _check_firing_and_tracer() -> void:
 	for _i: int in 30:
 		await get_tree().physics_frame
 	_check(tracer_view.get_active_count() == 0, "Трассер исчезает через короткое время")
+
+	tracer_view.queue_free()
+	await _clear_units()
+	await get_tree().process_frame
+
+
+func _check_tracer_ring_buffer() -> void:
+	print("TracerRingTest")
+	var tracer_view: TracerView = TracerView.new()
+	add_child(tracer_view)
+	await get_tree().process_frame
+	var capacity: int = TracerView.CAPACITY
+	var tracer_mesh: ImmediateMesh = tracer_view.mesh as ImmediateMesh
+	_check(capacity > 0, "У трассеров есть фиксированная ёмкость буфера")
+	_check(tracer_view.get_active_count() == 0, "Новый буфер трассеров пуст")
+
+	# Стрелок без профиля сам не стреляет — выстрелы подаём вручную, чтобы счёт был точным.
+	var shooter: Unit = _spawn_unit(null, Unit.Team.PLAYER, Vector3(-2.0, 0.0, 0.0))
+	var target: Unit = _spawn_unit(null, Unit.Team.ENEMY, Vector3(2.0, 0.0, 0.0))
+	await get_tree().physics_frame
+	var from_position: Vector3 = Vector3(-2.0, 1.3, 0.0)
+	var to_position: Vector3 = Vector3(2.0, 1.3, 0.0)
+
+	EventBus.shot_fired.emit(shooter, target, from_position, to_position)
+	_check(tracer_view.get_active_count() == 1, "Выстрел добавляет трассер в буфер")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_check(
+		tracer_mesh != null and tracer_mesh.get_surface_count() > 0,
+		"Отложенная пересборка рисует трассер в ImmediateMesh"
+	)
+
+	# Переполнение: выстрелов больше, чем ёмкость, все в одном кадре.
+	for _i: int in capacity + 64:
+		EventBus.shot_fired.emit(shooter, target, from_position, to_position)
+	_check(
+		tracer_view.get_active_count() <= capacity,
+		"Переполнение буфера не превышает ёмкость"
+	)
+	_check(
+		tracer_view.get_active_count() == capacity,
+		"При переполнении буфер полон и вытесняет самый старый трассер"
+	)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_check(
+		tracer_mesh != null and tracer_mesh.get_surface_count() > 0,
+		"Пересборка после переполнения не ломает меш"
+	)
+
+	# Батчинг: пачка выстрелов в одном кадре должна дать одну пересборку меша.
+	var rebuilds_before: int = int(tracer_view.get("_rebuilds"))
+	for _i: int in 100:
+		EventBus.shot_fired.emit(shooter, target, from_position, to_position)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var rebuilds_after: int = int(tracer_view.get("_rebuilds"))
+	_check(
+		rebuilds_after - rebuilds_before <= 2,
+		"Пачка выстрелов пересобирает меш не чаще раза в кадр"
+	)
+
+	for _i: int in 30:
+		await get_tree().physics_frame
+	_check(tracer_view.get_active_count() == 0, "После LIFETIME счётчик трассеров вернулся к 0")
+	_check(
+		tracer_mesh == null or tracer_mesh.get_surface_count() == 0,
+		"После истечения трассеров ImmediateMesh очищен"
+	)
 
 	tracer_view.queue_free()
 	await _clear_units()

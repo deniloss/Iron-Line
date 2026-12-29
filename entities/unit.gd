@@ -27,6 +27,11 @@ const HEALTH_BAR_HEIGHT: float = 2.05
 const TARGET_SCAN_INTERVAL: float = 0.2
 const DEFAULT_SIGHT_RANGE: float = 18.0
 const SIGHT_RING_TUBE: float = 0.045
+## Порог «точка пути пройдена» для промежуточных точек маршрута.
+const PATH_POINT_RADIUS: float = 0.25
+## Проверка застревания: как часто смотрим прогресс и сколько метров считаем движением.
+const STUCK_CHECK_INTERVAL: float = 0.7
+const STUCK_MIN_PROGRESS: float = 0.08
 
 @export var team: Team = Team.PLAYER
 ## Автоматически применять связку к ближнему танку. В сценарии M4 у своих штурмовиков
@@ -167,6 +172,12 @@ const SIGHT_RING_TUBE: float = 0.045
 	set(value):
 		_set_profile_number(&"fire_arc_degrees", clampf(value, 10.0, 360.0))
 
+@export_group("Движение")
+## Зазор от стены до линии маршрута: юнит объезжает препятствие, а не идёт вплотную.
+@export var route_clearance: float = 1.6
+## На каком расстоянии от последней точки юнит считается пришедшим.
+@export var arrival_radius: float = 0.5
+
 var is_selected: bool = false
 var health: float = 100.0
 var suppression: float = 0.0
@@ -191,8 +202,16 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _ring: MeshInstance3D
 var _sight_ring: MeshInstance3D
 var _fire_arc: MeshInstance3D
-var _agent: NavigationAgent3D
 var _orders: Array[Vector3] = []
+## Текущий маршрут: коридор по навмешу, отжатый от стен и скруглённый (`NavPath`).
+var _path: PackedVector3Array = PackedVector3Array()
+var _path_index: int = 0
+## Индексы в `_path`, где лежат точки приказов: по ним снимается очередь.
+var _order_markers: PackedInt32Array = PackedInt32Array()
+var _progress_timer: float = 0.0
+var _progress_anchor: Vector3 = Vector3.ZERO
+var _stuck_strikes: int = 0
+var _satchel_scan_timer: float = 0.0
 var _health_bar: HealthBar
 
 
@@ -276,6 +295,7 @@ func _ready() -> void:
 		return
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_to_group(GROUP_UNITS)
+	UnitIndex.invalidate()
 	_apply_layers()
 	_build_primitive_body()
 
@@ -287,24 +307,24 @@ func _ready() -> void:
 			smoke_charges_left = maxi(profile.smoke.charges, 0)
 	health = max_health
 	_rng.randomize()
+	# Фаза скана цели у каждого юнита своя: иначе все 200 сканируют в одном
+	# физическом шаге и кадр получает пик в десятки миллисекунд.
+	_target_scan_timer = _rng.randf() * TARGET_SCAN_INTERVAL
+	_satchel_scan_timer = _rng.randf() * TARGET_SCAN_INTERVAL
 
 	var body: MeshInstance3D = get_node_or_null(^"Body") as MeshInstance3D
 	if body != null:
 		body.material_override = _team_material()
+		# Пехота не отбрасывает тень: на 400 юнитах теневой проход — половина
+		# стоимости кадра в 1080p (замер M5: 46 → 60 FPS). Танки и пушки тень
+		# сохраняют: они крупные и её читают.
+		if not is_armored():
+			body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	_ring = get_node_or_null(^"SelectionRing") as MeshInstance3D
 	if _ring != null:
 		_ring.material_override = _ring_material()
 		_ring.visible = is_selected
-
-	_agent = get_node_or_null(^"NavigationAgent3D") as NavigationAgent3D
-	if _agent == null:
-		_agent = NavigationAgent3D.new()
-		_agent.name = "NavigationAgent3D"
-		add_child(_agent)
-	_agent.path_desired_distance = 0.6
-	_agent.target_desired_distance = 0.6
-	_agent.radius = BODY_RADIUS
 
 	_build_health_bar()
 	_build_sight_ring()
@@ -317,36 +337,42 @@ func _physics_process(delta: float) -> void:
 	if _dead:
 		return
 	_tick_suppression(delta)
-	_tick_movement()
-	_tick_satchel()
+	_tick_movement(delta)
+	_tick_satchel(delta)
 	_tick_combat(delta)
 
 
-func _tick_movement() -> void:
-	if _orders.is_empty() or _agent == null:
-		return
-
-	if _agent.is_navigation_finished():
-		_orders.pop_front()
-		EventBus.orders_changed.emit(self)
-		_advance_order()
-		return
-
-	var next_point: Vector3 = _agent.get_next_path_position()
-	var direction: Vector3 = next_point - global_position
-	direction.y = 0.0
-	if direction.length() < 0.05:
-		return
-
-	var current_speed: float = get_current_move_speed()
-	if current_speed <= 0.0:
+## Движение по собственному маршруту: юнит идёт по точкам `_path`, которые уже
+## отжаты от стен и скруглены, поэтому линия маршрута совпадает с реальным путём.
+func _tick_movement(delta: float) -> void:
+	if _path.is_empty() or _orders.is_empty():
 		velocity = Vector3.ZERO
 		return
-	velocity = direction.normalized() * current_speed
+
+	var target: Vector3 = _path[_path_index]
+	var to_target: Vector3 = target - global_position
+	to_target.y = 0.0
+	var is_last_point: bool = _path_index >= _path.size() - 1
+	var arrive: float = arrival_radius if is_last_point else PATH_POINT_RADIUS
+	if to_target.length() <= arrive:
+		_advance_path_point()
+		if _path.is_empty() or _orders.is_empty():
+			return
+		target = _path[_path_index]
+		to_target = target - global_position
+		to_target.y = 0.0
+
+	var current_speed: float = get_current_move_speed()
+	if current_speed <= 0.0 or to_target.length() < 0.001:
+		velocity = Vector3.ZERO
+		return
+	velocity = to_target.normalized() * current_speed
 	move_and_slide()
+	_track_progress(delta)
 
 
 ## Приказ движения. `queue = true` добавляет точку в очередь, иначе заменяет её.
+## Маршрут пересчитывается сразу: на паузе это только чтение навигации.
 func order_move(point: Vector3, queue: bool = false) -> void:
 	if _dead:
 		return
@@ -355,12 +381,16 @@ func order_move(point: Vector3, queue: bool = false) -> void:
 	else:
 		_orders.clear()
 		_orders.append(point)
-	_advance_order()
+	_rebuild_path()
 	EventBus.orders_changed.emit(self)
 
 
 func clear_orders() -> void:
 	_orders.clear()
+	_path.clear()
+	_order_markers.clear()
+	_path_index = 0
+	_stuck_strikes = 0
 	velocity = Vector3.ZERO
 	EventBus.orders_changed.emit(self)
 
@@ -371,18 +401,103 @@ func get_orders() -> Array[Vector3]:
 	return copy
 
 
-## Маршрут для отрисовки: текущая позиция и все точки очереди.
+## Точки приказов без пути: используются для совместимости и отладки.
 func get_route_points() -> Array[Vector3]:
 	var points: Array[Vector3] = [global_position]
 	points.append_array(_orders)
 	return points
 
 
-func _advance_order() -> void:
+## Реальный маршрут для отрисовки: текущая позиция и оставшаяся часть `_path`.
+## Первая точка — всегда позиция юнита, поэтому пройденный участок исчезает.
+func get_display_path() -> Array[Vector3]:
+	var points: Array[Vector3] = [global_position]
+	if _path.is_empty():
+		points.append_array(_orders)
+		return points
+	for index: int in range(_path_index, _path.size()):
+		points.append(_path[index])
+	return points
+
+
+## Радиус тела для проверки свободного места; танк переопределяет под свой корпус.
+func get_body_radius() -> float:
+	return BODY_RADIUS
+
+
+## Маршрут через все точки очереди: каждая нога считается от конца предыдущей.
+func _rebuild_path() -> void:
+	_path.clear()
+	_order_markers.clear()
+	_path_index = 0
 	if _orders.is_empty():
-		velocity = Vector3.ZERO
 		return
-	_agent.target_position = _orders[0]
+	var world: World3D = get_world_3d()
+	var from_point: Vector3 = global_position
+	for index: int in _orders.size():
+		var leg: PackedVector3Array = NavPath.build_route(
+			world, from_point, _orders[index], route_clearance, get_body_radius()
+		)
+		# Первая точка ноги — конец предыдущей, второй раз её не добавляем.
+		var start: int = 0 if _path.is_empty() else 1
+		for point_index: int in range(start, leg.size()):
+			_path.append(leg[point_index])
+		_order_markers.append(_path.size() - 1)
+		from_point = _orders[index]
+	_progress_anchor = global_position
+	_progress_timer = 0.0
+	_stuck_strikes = 0
+
+
+## Шаг по маршруту: снимаем пройденные приказы, в конце пути останавливаемся.
+func _advance_path_point() -> void:
+	_path_index += 1
+	var orders_changed: bool = false
+	while not _order_markers.is_empty() and _path_index > _order_markers[0]:
+		_orders.pop_front()
+		_order_markers.remove_at(0)
+		orders_changed = true
+	if _path_index >= _path.size():
+		_finish_path()
+		return
+	if orders_changed:
+		EventBus.orders_changed.emit(self)
+
+
+func _finish_path() -> void:
+	_path.clear()
+	_order_markers.clear()
+	_path_index = 0
+	_stuck_strikes = 0
+	velocity = Vector3.ZERO
+	if not _orders.is_empty():
+		_orders.clear()
+		EventBus.orders_changed.emit(self)
+
+
+## Застревание: юнит упёрся в угол или его оттолкнули. Сначала пропускаем точку,
+## затем пересчитываем путь от текущего места, в крайнем случае снимаем приказы.
+func _track_progress(delta: float) -> void:
+	_progress_timer += delta
+	if _progress_timer < STUCK_CHECK_INTERVAL:
+		return
+	var moved: float = Vector2(
+		global_position.x - _progress_anchor.x,
+		global_position.z - _progress_anchor.z
+	).length()
+	_progress_timer = 0.0
+	_progress_anchor = global_position
+	if moved >= STUCK_MIN_PROGRESS:
+		_stuck_strikes = 0
+		return
+	_stuck_strikes += 1
+	if _stuck_strikes == 1:
+		_advance_path_point()
+	elif _stuck_strikes == 2:
+		_rebuild_path()
+	else:
+		_stuck_strikes = 0
+		clear_orders()
 
 
 func is_player() -> bool:
@@ -509,9 +624,9 @@ func find_satchel_target() -> Unit:
 		return null
 	var nearest: Unit = null
 	var best_distance: float = INF
-	for node: Node in get_tree().get_nodes_in_group(GROUP_UNITS):
-		var other: Unit = node as Unit
-		if other == null or other == self:
+	var reach: float = profile.satchel.use_range
+	for other: Unit in UnitIndex.query(global_position, reach, _opposing_team()):
+		if other == self:
 			continue
 		if not can_use_satchel(other):
 			continue
@@ -531,9 +646,15 @@ func use_satchel_nearby() -> bool:
 
 
 ## Автоприменение связки: рядом есть чужой танк на ходу в пределах короткой дистанции.
-func _tick_satchel() -> void:
+## Скан идёт тактом `TARGET_SCAN_INTERVAL`, а не каждый кадр: это главный
+## горячий путь при 100–200 юнитах.
+func _tick_satchel(delta: float) -> void:
 	if not auto_use_satchel:
 		return
+	_satchel_scan_timer -= delta
+	if _satchel_scan_timer > 0.0:
+		return
+	_satchel_scan_timer = TARGET_SCAN_INTERVAL
 	use_satchel_nearby()
 
 
@@ -629,11 +750,16 @@ func _tick_combat(delta: float) -> void:
 		return
 	_fire_cooldown = maxf(_fire_cooldown - delta, 0.0)
 	_target_scan_timer -= delta
-	if target != null and (not is_instance_valid(target) or not _can_engage(target)):
+	if target != null and not is_instance_valid(target):
 		target = null
-	if target == null and _target_scan_timer <= 0.0:
+	if _target_scan_timer <= 0.0:
 		_target_scan_timer = TARGET_SCAN_INTERVAL
-		target = _find_target()
+		# Пригодность цели (дальность, видимость, сектор) перепроверяем тактом,
+		# а не каждый физический кадр: иначе один луч LOS на юнита в кадре.
+		if target != null and not _can_engage(target):
+			target = null
+		if target == null:
+			target = _find_target()
 	if target == null:
 		return
 	_traverse_toward(target, delta)
@@ -666,6 +792,7 @@ func _in_fire_arc(other: Unit) -> bool:
 
 ## Цель годна, если она жива, чужой стороны, видна и в дальности оружия.
 func _can_engage(other: Unit) -> bool:
+	PerfCounters.engage_checks += 1
 	if _weapon == null or other == null or other == self or not other.is_alive():
 		return false
 	if other.team == team:
@@ -677,17 +804,31 @@ func _can_engage(other: Unit) -> bool:
 
 ## Ближайший видимый противник в дальности оружия; `null`, если такого нет.
 func _find_target() -> Unit:
+	PerfCounters.target_scans += 1
 	var best: Unit = null
-	var best_distance: float = INF
-	for node: Node in get_tree().get_nodes_in_group(GROUP_UNITS):
-		var other: Unit = node as Unit
-		if other == null or other == self or not _can_engage(other):
+	var best_distance_squared: float = INF
+	var reach: float = minf(_weapon.fire_range, get_sight_range())
+	var reach_squared: float = reach * reach
+	var origin: Vector3 = global_position
+	for other: Unit in UnitIndex.query(origin, reach, _opposing_team()):
+		PerfCounters.candidate_checks += 1
+		if other == self:
 			continue
-		var distance: float = _flat_distance_to(other)
-		if distance < best_distance:
-			best_distance = distance
-			best = other
+		var dx: float = other.global_position.x - origin.x
+		var dz: float = other.global_position.z - origin.z
+		var distance_squared: float = dx * dx + dz * dz
+		if distance_squared > reach_squared or distance_squared >= best_distance_squared:
+			continue
+		if not other.is_alive() or not can_see(other):
+			continue
+		best = other
+		best_distance_squared = distance_squared
 	return best
+
+
+## Сторона противника для запросов к индексу: `Unit.Team` — 0 и 1.
+func _opposing_team() -> int:
+	return 1 - int(team)
 
 
 func _flat_distance_to(other: Unit) -> float:
@@ -727,6 +868,7 @@ func _die() -> void:
 	if _health_bar != null:
 		_health_bar.visible = false
 	remove_from_group(GROUP_UNITS)
+	UnitIndex.invalidate()
 	collision_layer = 0
 	collision_mask = 0
 	visible = false
@@ -863,6 +1005,10 @@ func _build_primitive_body() -> void:
 		var body_mesh: CapsuleMesh = CapsuleMesh.new()
 		body_mesh.radius = BODY_RADIUS
 		body_mesh.height = BODY_HEIGHT
+		# Низкополигональная капсула: юнит с высоты камеры мелкий, а дефолтные
+		# 64 сегмента дают около тысячи треугольников на пехотинца (замер M5).
+		body_mesh.radial_segments = 16
+		body_mesh.rings = 4
 		body_mesh.material = _team_material()
 		var body_instance: MeshInstance3D = MeshInstance3D.new()
 		body_instance.name = "Body"

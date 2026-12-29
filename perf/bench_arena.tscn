@@ -1,0 +1,67 @@
+[gd_scene format=3 uid="uid://bo315c45tngui"]
+
+[ext_resource type="Script" uid="uid://bjs1y52sb3a31" path="res://perf/bench_arena.gd" id="1_bench"]
+[ext_resource type="Script" uid="uid://0my27ubi448e" path="res://systems/navigation_baker.gd" id="2_nav"]
+
+[sub_resource type="StandardMaterial3D" id="Material_ground"]
+albedo_color = Color(0.24, 0.25, 0.19, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+material = SubResource("Material_ground")
+size = Vector2(200, 200)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(200, 1, 200)
+
+[sub_resource type="Environment" id="Environment_bench"]
+background_mode = 1
+background_color = Color(0.08, 0.09, 0.08, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.56, 0.5, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 2
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_bench"]
+geometry_parsed_geometry_type = 1
+geometry_source_geometry_mode = 1
+geometry_source_group_name = &"navmesh_source"
+cell_size = 0.5
+agent_radius = 1.1
+
+[sub_resource type="FogMaterial" id="FogMaterial_m6rkf"]
+
+[node name="BenchArena" type="Node3D" unique_id=799283201]
+script = ExtResource("1_bench")
+
+[node name="Ground" type="StaticBody3D" parent="." unique_id=1630460812 groups=["navmesh_source"]]
+collision_mask = 0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground" unique_id=1793810229]
+transform = Transform3D(1.0082006, 0, 0, 0, 1.0082006, 0, 0, 0, 1.0082006, 0, 0, 0)
+mesh = SubResource("PlaneMesh_ground")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground" unique_id=1720644287]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("BoxShape3D_ground")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1238277749]
+transform = Transform3D(0.81915206, 0.46984634, -0.32898995, 0, 0.57357645, 0.81915206, 0.57357645, -0.6710101, 0.46984634, 0, 0, 0)
+light_color = Color(1, 0.92, 0.78, 1)
+light_energy = 1.4
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=828631136]
+environment = SubResource("Environment_bench")
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=1891646570]
+navigation_mesh = SubResource("NavigationMesh_bench")
+script = ExtResource("2_nav")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1634964878]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 55, 70)
+current = true
+fov = 60.0
+
+[node name="FogVolume" type="FogVolume" parent="." unique_id=1240760082]
+transform = Transform3D(30.829393, 0, 0, 0, 9.00851, 0, 0, 0, 57.15721, 0, 0, 2.5006294)
+material = SubResource("FogMaterial_m6rkf")

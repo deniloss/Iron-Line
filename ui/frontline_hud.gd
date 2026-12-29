@@ -8,6 +8,7 @@ extends CanvasLayer
 const GROUP_SELECTION: StringName = &"selection_controller"
 const STATUS_REFRESH_INTERVAL: float = 0.25
 const FEEDBACK_SECONDS: float = 2.8
+const SELECTION_BOX_SCRIPT: GDScript = preload("res://ui/selection_box.gd")
 
 const COLOR_TEXT: Color = Color(0.93, 0.9, 0.8, 1.0)
 const COLOR_MUTED: Color = Color(0.7, 0.72, 0.65, 1.0)
@@ -226,6 +227,15 @@ func get_result_title_text() -> String:
 
 
 func _build_ui() -> void:
+	# Рамка выделения: M4 собирает интерфейс кодом, поэтому в .tscn её нет.
+	# Первым потомком — чтобы рисовалась под панелями HUD.
+	var selection_box: Control = Control.new()
+	selection_box.name = "SelectionBox"
+	selection_box.set_script(SELECTION_BOX_SCRIPT)
+	selection_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	selection_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(selection_box)
+
 	var status_panel: Panel = Panel.new()
 	status_panel.name = "StatusPanel"
 	status_panel.position = Vector2(24.0, 24.0)

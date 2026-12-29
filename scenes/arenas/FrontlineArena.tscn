@@ -718,7 +718,6 @@ process_mode = 1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 17.5)
 collision_layer = 34
 collision_mask = 15
-auto_use_satchel = null
 max_health = 400.0
 move_speed = 2.4
 sight_range = 22.0
@@ -734,12 +733,11 @@ rear_armor = 20.0
 tracks_armor = 15.0
 fire_arc_degrees = 360.0
 
-[node name="PlayerFieldGun" parent="PlayerForces" unique_id=1844802008 instance=ExtResource("8_5gypj")]
+[node name="PlayerFieldGun" parent="PlayerForces" instance=ExtResource("8_5gypj")]
 process_mode = 1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.25, 0, 13.5)
 collision_layer = 34
 collision_mask = 15
-auto_use_satchel = null
 max_health = 80.0
 sight_range = 28.0
 weapon_damage = 140.0
@@ -839,7 +837,6 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0
 collision_layer = 36
 collision_mask = 15
 team = 1
-auto_use_satchel = null
 max_health = 400.0
 move_speed = 2.4
 sight_range = 22.0
@@ -861,7 +858,6 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 13, 
 collision_layer = 36
 collision_mask = 15
 team = 1
-auto_use_satchel = null
 max_health = 80.0
 sight_range = 28.0
 weapon_damage = 140.0

@@ -13,18 +13,23 @@ const TRACK_SIZE: Vector3 = Vector3(0.38, 0.5, 3.3)
 const TRACK_OFFSET_X: float = 1.16
 const TRACK_CENTER_Y: float = 0.3
 const TURN_RATE_DEGREES: float = 70.0
+## Полуширина корпуса с гусеницами (2,1 / 2 + 0,38): по ней считается запас от стен.
+const HULL_HALF_WIDTH: float = 1.35
 
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	super._ready()
-	if _agent != null:
-		_agent.radius = 1.25
 	# Башня лежит в Tank.tscn для редактора; в бою красим её в цвет стороны.
 	var turret: MeshInstance3D = get_node_or_null(^"Turret") as MeshInstance3D
 	if turret != null:
 		turret.material_override = _team_material()
+
+
+## Танк шире пехоты: запас от стен и слот построения считаются по полуширине корпуса.
+func get_body_radius() -> float:
+	return HULL_HALF_WIDTH
 
 
 func _physics_process(delta: float) -> void:

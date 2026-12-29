@@ -128,18 +128,23 @@ func _pick_unit(screen_position: Vector2) -> Unit:
 	var hit: Dictionary = world.direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return null
-	return hit.get("collider") as Unit
+	var unit: Unit = hit.get("collider") as Unit
+	# Вражеские юниты не выделяются: иначе игрок раздаёт приказы чужой стороне.
+	if unit == null or not unit.is_player():
+		return null
+	return unit
 
 
 func _set_selection(units: Array[Unit], additive: bool) -> void:
 	var next: Array[Unit] = []
 	if additive:
 		next.assign(_selected)
-		for unit: Unit in units:
-			if not next.has(unit):
-				next.append(unit)
-	else:
-		next.assign(units)
+	for unit: Unit in units:
+		# Выделять можно только своих: враг не должен получать приказы игрока.
+		if unit == null or not is_instance_valid(unit) or not unit.is_player():
+			continue
+		if not next.has(unit):
+			next.append(unit)
 
 	for unit: Unit in _selected:
 		if unit != null and is_instance_valid(unit) and not next.has(unit):

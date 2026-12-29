@@ -60,6 +60,8 @@ func _run() -> void:
 	await get_tree().process_frame
 	await _check_arena_scene()
 	await _check_orders()
+	await _check_route_around_obstacle()
+	await _check_formation()
 	await _check_time_scale()
 	await _check_obstacle_collision()
 
@@ -534,6 +536,200 @@ func _check_orders() -> void:
 
 func _flat_distance(from_point: Vector3, to_point: Vector3) -> float:
 	return Vector2(from_point.x - to_point.x, from_point.z - to_point.z).length()
+
+
+func _wait_for_navmesh() -> void:
+	var map: RID = get_viewport().find_world_3d().navigation_map
+	for _attempt: int in 40:
+		var path: PackedVector3Array = NavigationServer3D.map_get_path(
+			map, Vector3(-3, 0, 2), Vector3(6, 0, 6), true
+		)
+		if path.size() >= 2:
+			return
+		await get_tree().physics_frame
+
+
+func _flat_point_box_distance(point: Vector3, box: AABB) -> float:
+	var offset_x: float = maxf(
+		maxf(box.position.x - point.x, 0.0), point.x - (box.position.x + box.size.x)
+	)
+	var offset_z: float = maxf(
+		maxf(box.position.z - point.z, 0.0), point.z - (box.position.z + box.size.z)
+	)
+	return Vector2(offset_x, offset_z).length()
+
+
+func _segment_box_distance(from_point: Vector3, to_point: Vector3, box: AABB) -> float:
+	var best: float = INF
+	for step: int in 21:
+		var t: float = float(step) / 20.0
+		best = minf(best, _flat_point_box_distance(from_point.lerp(to_point, t), box))
+	return best
+
+
+## BL-001: линия маршрута повторяет реальный путь и обходит препятствие с запасом.
+func _check_route_around_obstacle() -> void:
+	var packed: PackedScene = load(ARENA_SCENE_PATH) as PackedScene
+	if packed == null:
+		_check(false, "Сцена арены загружается для проверки маршрута")
+		return
+	var arena: Node = packed.instantiate()
+	add_child(arena)
+	await _wait_for_navmesh()
+
+	var unit: Unit = arena.get_node_or_null(^"UnitPlayer1") as Unit
+	_check(unit != null, "Юнит арены доступен для проверки маршрута")
+	if unit == null:
+		arena.queue_free()
+		await get_tree().process_frame
+		return
+
+	# ObstacleA: куб 2 x 1.5 x 2 в точке (-6, 0, -4), то есть x [-7, -5], z [-5, -3].
+	var box: AABB = AABB(Vector3(-7.0, 0.0, -5.0), Vector3(2.0, 1.5, 2.0))
+	unit.clear_orders()
+	unit.global_position = Vector3(-3.0, 0.0, 2.0)
+	unit.order_move(Vector3(-6.0, 0.0, -8.0))
+
+	var points: Array[Vector3] = unit.get_display_path()
+	_check(points.size() >= 3, "Маршрут вокруг препятствия не прямая (%d точек)" % points.size())
+	var closest: float = INF
+	var max_turn: float = 0.0
+	for index: int in range(points.size() - 1):
+		var segment_closest: float = _segment_box_distance(
+			points[index], points[index + 1], box
+		)
+		closest = minf(closest, segment_closest)
+	for index: int in range(1, points.size() - 1):
+		var incoming: Vector3 = points[index] - points[index - 1]
+		var outgoing: Vector3 = points[index + 1] - points[index]
+		incoming.y = 0.0
+		outgoing.y = 0.0
+		if incoming.length() < 0.01 or outgoing.length() < 0.01:
+			continue
+		var turn: float = rad_to_deg(incoming.angle_to(outgoing))
+		max_turn = maxf(max_turn, turn)
+	_check(closest >= 1.2, "Линия обходит куб с запасом (%0.2f м)" % closest)
+	_check(
+		points.size() <= 14 and max_turn <= 60.0,
+		"Линия маршрута без зигзагов (%d точек, макс. излом %0.1f°)" % [
+			points.size(), max_turn
+		]
+	)
+	_check(
+		_flat_distance(points[0], Vector3(-3.0, 0.0, 2.0)) < 0.2,
+		"Маршрут начинается от юнита"
+	)
+	_check(
+		_flat_distance(points[points.size() - 1], Vector3(-6.0, 0.0, -8.0)) < 0.6,
+		"Маршрут заканчивается у точки приказа"
+	)
+
+	GameState.set_time_scale(2.0)
+	for _index: int in 240:
+		await get_tree().physics_frame
+	GameState.set_time_scale(1.0)
+
+	var arrival: float = _flat_distance(unit.global_position, Vector3(-6.0, 0.0, -8.0))
+	_check(arrival <= 1.0, "Юнит обошёл куб и дошёл до точки (%0.2f м)" % arrival)
+	var inside: bool = (
+		unit.global_position.x > box.position.x - 0.3
+		and unit.global_position.x < box.position.x + box.size.x + 0.3
+		and unit.global_position.z > box.position.z - 0.3
+		and unit.global_position.z < box.position.z + box.size.z + 0.3
+	)
+	_check(not inside, "Юнит не прошёл сквозь препятствие")
+	_check(unit.get_orders().is_empty(), "Приказ снимается после прибытия")
+
+	arena.queue_free()
+	await get_tree().process_frame
+
+
+## BL-002: отряд получает отдельные слоты и не сходится в одну точку.
+func _check_formation() -> void:
+	var packed: PackedScene = load(ARENA_SCENE_PATH) as PackedScene
+	var unit_scene: PackedScene = load("res://scenes/entities/Unit.tscn") as PackedScene
+	if packed == null or unit_scene == null:
+		_check(false, "Сцена арены загружается для проверки построения")
+		return
+	var arena: Node = packed.instantiate()
+	add_child(arena)
+	await _wait_for_navmesh()
+
+	var units: Array[Unit] = []
+	for node_name: StringName in [&"UnitPlayer1", &"UnitPlayer2"]:
+		var existing: Unit = arena.get_node_or_null(NodePath(String(node_name))) as Unit
+		if existing != null:
+			units.append(existing)
+	for index: int in 2:
+		var extra: Unit = unit_scene.instantiate() as Unit
+		extra.team = Unit.Team.PLAYER
+		extra.position = Vector3(2.0 + float(index) * 2.0, 0.0, 3.0)
+		arena.add_child(extra)
+		units.append(extra)
+	await get_tree().physics_frame
+
+	var selection: Node = arena.get_node_or_null(^"SelectionController")
+	var orders: Node = arena.get_node_or_null(^"OrderController")
+	_check(
+		selection != null and orders != null and units.size() == 4,
+		"Отряд из четырёх юнитов готов к построению"
+	)
+	if selection == null or orders == null or units.size() != 4:
+		arena.queue_free()
+		await get_tree().process_frame
+		return
+
+	var target: Vector3 = Vector3(0.0, 0.0, -6.0)
+	var enemy: Unit = arena.get_node_or_null(^"UnitEnemy1") as Unit
+	if enemy != null:
+		selection.call("select_units", [enemy])
+		var picked: Array = selection.call("get_selected")
+		_check(picked.is_empty(), "Вражеский юнит не выделяется")
+	selection.call("select_units", units)
+	orders.call("issue_order", target, false)
+
+	var slots: Array[Vector3] = []
+	var one_order_each: bool = true
+	for unit: Unit in units:
+		var current_orders: Array[Vector3] = unit.get_orders()
+		if current_orders.size() != 1:
+			one_order_each = false
+			continue
+		slots.append(current_orders[0])
+	_check(one_order_each, "Каждый юнит отряда получил ровно один приказ")
+	if not one_order_each:
+		arena.queue_free()
+		await get_tree().process_frame
+		return
+
+	var min_gap: float = INF
+	var max_offset: float = 0.0
+	for first: int in slots.size():
+		max_offset = maxf(max_offset, _flat_distance(slots[first], target))
+		for second: int in range(first + 1, slots.size()):
+			min_gap = minf(min_gap, _flat_distance(slots[first], slots[second]))
+	_check(min_gap >= 1.2, "Точки отряда разнесены (минимум %0.2f м)" % min_gap)
+	_check(max_offset <= 6.0, "Слоты остаются рядом с точкой приказа (%0.2f м)" % max_offset)
+
+	GameState.set_time_scale(2.0)
+	for _index: int in 240:
+		await get_tree().physics_frame
+	GameState.set_time_scale(1.0)
+
+	var closest_pair: float = INF
+	for first: int in units.size():
+		for second: int in range(first + 1, units.size()):
+			closest_pair = minf(
+				closest_pair,
+				_flat_distance(units[first].global_position, units[second].global_position)
+			)
+	_check(
+		closest_pair >= 0.7,
+		"Юниты не столпились в одной точке (минимум %0.2f м)" % closest_pair
+	)
+
+	arena.queue_free()
+	await get_tree().process_frame
 
 
 func _check_obstacle_collision() -> void:
