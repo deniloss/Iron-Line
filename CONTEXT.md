@@ -1,7 +1,7 @@
 # CONTEXT.md — Iron Line / Trench Command
 
 ## Сейчас
-- **M6 — система отрядов: реализован (2026-12-29), ждёт приёмки владельцем.**
+- **M6 — система отрядов: завершён и согласован владельцем (2026-12-29).**
   Дизайн — `docs/SQUADS_DESIGN.md`, отчёт — `docs/reports/2026-12-29-m6-otryady.md`,
   решение — `DR-022`. `Squad`/`SquadProfile` (`systems/squad.gd`, `squad_profile.gd`):
   отряд — единица управления, `Unit` остаётся бойцом (runtime `squad`, `slot_index`).
@@ -49,8 +49,9 @@
   `get_system_ca_certificates` — на проверки не влияет.
 
 ## Следующий шаг
-- Владелец: принять M6 (F5 на `SquadArena.tscn` → отряды, роли, колонна) и решить,
-  переключать ли главную сцену на `SquadArena` и что дальше по бэклогу.
+- Владелец: выбрать следующий этап (M7) из идей: тактическая читаемость (трассеры,
+  иконки отрядов, тактическая карта, единый HUD), ИИ противника, укрытия/подавление,
+  туман войны, цели сценариев. Главная сцена пока `FrontlineArena.tscn`.
 
 Ссылки: `AGENTS.md`, `PROJECT_MAP.md`, `docs/concept.md`, `docs/roadmap.md`,
 `docs/DECISIONS.md`, `docs/SQUADS_DESIGN.md`, `docs/M4_MANUAL_CHECKLIST.md`, `README.md`.
