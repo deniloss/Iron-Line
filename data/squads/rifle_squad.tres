@@ -3,10 +3,11 @@
 [ext_resource type="Script" path="res://data/unit_profile.gd" id="1_k3n08"]
 [ext_resource type="Resource" path="res://data/units/rifleman.tres" id="2_xgjts"]
 [ext_resource type="Script" path="res://systems/squad_profile.gd" id="3_jpot7"]
+[ext_resource type="Resource" path="res://data/units/medic.tres" id="4_medic"]
 
 [resource]
 resource_name = "Стрелковое отделение"
 script = ExtResource("3_jpot7")
 id = &"rifle_squad"
 display_name = "Стрелковое отделение"
-members = Array[ExtResource("1_k3n08")]([ExtResource("2_xgjts"), ExtResource("2_xgjts"), ExtResource("2_xgjts"), ExtResource("2_xgjts")])
+members = Array[ExtResource("1_k3n08")]([ExtResource("2_xgjts"), ExtResource("2_xgjts"), ExtResource("2_xgjts"), ExtResource("2_xgjts"), ExtResource("4_medic")])

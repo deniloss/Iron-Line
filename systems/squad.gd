@@ -14,6 +14,8 @@ const DEFAULT_ROUTE_CLEARANCE: float = 1.6
 const ROUTE_POINT_RADIUS: float = 1.0
 ## Как часто отряд проверяет, что все бойцы закончили движение.
 const COMPLETION_CHECK_INTERVAL: float = 0.25
+## Доля максимального здоровья, с которой боец остаётся после спасения медиком.
+const MEDIC_SAVE_HEALTH_FRACTION: float = 0.25
 
 @export var team: Unit.Team = Unit.Team.PLAYER
 @export var profile: SquadProfile:
@@ -309,6 +311,42 @@ func get_smoke_charges() -> int:
 	for unit: Unit in get_alive_members():
 		total += unit.smoke_charges_left
 	return total
+
+
+## Остаток лечения у живых медиков отряда (сумма комплектов).
+func get_medic_charges() -> int:
+	var total: int = 0
+	for unit: Unit in get_alive_members():
+		total += maxi(unit.medic_charges_left, 0)
+	return total
+
+
+## Спасение бойца от смертельного урона (S2). Живой медик этого же отряда
+## с зарядом > 0 и не сам пациент тратит один комплект; пациент остаётся жив
+## с 25 % max_health. Возвращает true, если спасение удалось.
+func try_medic_save(patient: Unit) -> bool:
+	if patient == null or not is_instance_valid(patient):
+		return false
+	if not members.has(patient) or not patient.is_alive():
+		return false
+	var best: Unit = null
+	var best_distance: float = INF
+	for candidate: Unit in members:
+		if candidate == null or not is_instance_valid(candidate):
+			continue
+		if candidate == patient or not candidate.is_alive():
+			continue
+		if candidate.medic_charges_left <= 0:
+			continue
+		var distance: float = _flat_distance(candidate.global_position, patient.global_position)
+		if distance < best_distance:
+			best_distance = distance
+			best = candidate
+	if best == null:
+		return false
+	best.medic_charges_left -= 1
+	patient.health = patient.max_health * MEDIC_SAVE_HEALTH_FRACTION
+	return true
 
 
 # --- Внутреннее -------------------------------------------------------------

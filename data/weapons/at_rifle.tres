@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WeaponProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/weapon_profile.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"at_rifle"
+display_name = "ПТ-ружьё"
+damage = 40.0
+shot_interval = 3.0
+fire_range = 22.0
+hit_chance = 0.5
+suppression = 5.0
+penetration = 45.0

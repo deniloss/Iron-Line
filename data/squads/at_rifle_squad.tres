@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SquadProfile" format=3]
+
+[ext_resource type="Script" path="res://data/unit_profile.gd" id="1_ll86o"]
+[ext_resource type="Resource" path="res://data/units/at_rifleman.tres" id="2_atman"]
+[ext_resource type="Resource" path="res://data/units/rifleman.tres" id="3_rifle"]
+[ext_resource type="Resource" path="res://data/units/medic.tres" id="4_medic"]
+[ext_resource type="Script" path="res://systems/squad_profile.gd" id="5_profile"]
+
+[resource]
+resource_name = "Противотанковое отделение"
+script = ExtResource("5_profile")
+id = &"at_rifle_squad"
+display_name = "Противотанковое отделение"
+members = Array[ExtResource("1_ll86o")]([ExtResource("2_atman"), ExtResource("3_rifle"), ExtResource("3_rifle"), ExtResource("4_medic")])

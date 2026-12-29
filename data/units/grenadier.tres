@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UnitProfile" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://data/unit_profile.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/weapons/rifle.tres" id="2_weapon"]
+[ext_resource type="Resource" path="res://data/satchels/assault.tres" id="3_satchel"]
+[ext_resource type="Resource" path="res://data/smokes/assault_smoke.tres" id="4_smoke"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"grenadier"
+display_name = "Гренадёр"
+move_speed = 4.2
+weapon = ExtResource("2_weapon")
+satchel = ExtResource("3_satchel")
+smoke = ExtResource("4_smoke")

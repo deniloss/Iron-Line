@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UnitProfile" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/unit_profile.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/weapons/at_rifle.tres" id="2_weapon"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"at_rifleman"
+display_name = "ПТ-стрелок"
+max_health = 80.0
+move_speed = 3.6
+weapon = ExtResource("2_weapon")
+sight_range = 24.0

@@ -54,7 +54,7 @@ func _check_data() -> void:
 
 	var expected_members: Dictionary = {
 		ASSAULT_PROFILE_PATH: 4,
-		RIFLE_PROFILE_PATH: 4,
+		RIFLE_PROFILE_PATH: 5,
 		MG_PROFILE_PATH: 3,
 		TANK_PROFILE_PATH: 1,
 		GUN_PROFILE_PATH: 1,
@@ -73,8 +73,8 @@ func _check_data() -> void:
 	_check((load(GUN_PROFILE_PATH) as SquadProfile).kind == SquadProfile.Kind.GUN, "Пушечный отряд — GUN")
 	var assault: SquadProfile = load(ASSAULT_PROFILE_PATH) as SquadProfile
 	_check(
-		assault.members[0] != null and assault.members[0].display_name == "Штурмовик",
-		"Члены SquadProfile — UnitProfile (Штурмовик)"
+		assault.members[0] != null and assault.members[0].display_name == "Гренадёр",
+		"Члены SquadProfile — UnitProfile (Гренадёр)"
 	)
 
 	var squad_script: GDScript = load("res://systems/squad.gd") as GDScript
@@ -158,10 +158,14 @@ func _check_squad_model() -> void:
 		"anchor — центроид живых бойцов"
 	)
 	_check(squad.get_title() == "Модельный отряд", "get_title берёт display_name отряда")
-	_check(squad.get_role_summary().contains("Штурмовик ×4/4"), "Сводка состава: Штурмовик ×4/4")
-	_check(squad.get_role_rows().size() == 1, "Состав по ролям — одна строка для однородного отряда")
-	_check(squad.get_satchel_charges() == 8, "Связки отряда — сумма зарядов бойцов (4×2)")
-	_check(squad.get_smoke_charges() == 4, "Дым отряда — сумма зарядов бойцов (4×1)")
+	_check(
+		squad.get_role_summary().contains("Гренадёр ×2/2")
+		and squad.get_role_summary().contains("Стрелок ×2/2"),
+		"Сводка состава: Гренадёр ×2/2 · Стрелок ×2/2"
+	)
+	_check(squad.get_role_rows().size() == 2, "Состав по ролям — две строки для двух ролей")
+	_check(squad.get_satchel_charges() == 4, "Связки отряда — сумма зарядов бойцов (2×2)")
+	_check(squad.get_smoke_charges() == 2, "Дым отряда — сумма зарядов бойцов (2×1)")
 	_check(squad.get_slot_positions().size() == 4, "Слотов на всех бойцов initial_count")
 	_check(
 		squad.get_slot_positions()[0] == Vector3.ZERO and squad.get_slot_positions()[3] == Vector3.ZERO,
@@ -179,9 +183,9 @@ func _check_squad_model() -> void:
 		"anchor пересчитан по живым бойцам"
 	)
 	_check(units[0].slot_index == 0 and units[2].slot_index == 2 and units[3].slot_index == 3, "Слоты остальных бойцов не сдвинулись")
-	_check(squad.get_role_summary().contains("Штурмовик ×3/4"), "Сводка после потери: Штурмовик ×3/4")
+	_check(squad.get_role_summary().contains("Гренадёр ×1/2"), "Сводка после потери: Гренадёр ×1/2")
 	_check(
-		squad.get_satchel_charges() == 6 and squad.get_smoke_charges() == 3,
+		squad.get_satchel_charges() == 2 and squad.get_smoke_charges() == 1,
 		"Заряды отряда считаются по живым бойцам"
 	)
 	_check(_squad_destroyed_events.is_empty(), "squad_destroyed не срабатывает, пока отряд жив")
@@ -357,8 +361,8 @@ func _check_squad_arena() -> void:
 		var unit: Unit = child as Unit
 		if unit != null:
 			enemy_units.append(unit)
-	_check(player_units.size() == 17, "SquadArena: у игрока 17 юнитов в .tscn")
-	_check(enemy_units.size() == 17, "SquadArena: у противника 17 юнитов в .tscn")
+	_check(player_units.size() == 18, "SquadArena: у игрока 18 юнитов в .tscn")
+	_check(enemy_units.size() == 18, "SquadArena: у противника 18 юнитов в .tscn")
 	var visible_ok: bool = true
 	for unit: Unit in player_units + enemy_units:
 		visible_ok = visible_ok and unit.visible and unit is CharacterBody3D
@@ -371,13 +375,13 @@ func _check_squad_arena() -> void:
 			if squad != null:
 				raw_squads.append(squad)
 	_check(raw_squads.size() == 12, "SquadArena: 12 узлов Squad в .tscn (6 на сторону)")
-	var raw_squad_player: Squad = raw.get_node(^"PlayerForces/Squads/PlayerAssaultSquad1") as Squad
-	_check(raw_squad_player != null, "SquadArena: PlayerAssaultSquad1 — это Squad")
+	var raw_squad_player: Squad = raw.get_node(^"PlayerForces/Squads/PlayerAssaultSquad") as Squad
+	_check(raw_squad_player != null, "SquadArena: PlayerAssaultSquad — это Squad")
 	_check(raw_squad_player.members.size() == 4, "SquadArena: members разрешаются из путей ещё до входа в дерево")
 	_check(
 		raw_squad_player.members[0] is Unit
-		and raw_squad_player.members[0].name == &"PlayerStorm1",
-		"SquadArena: members указывают на PlayerStorm1..4"
+		and raw_squad_player.members[0].name == &"PlayerGrenadier1",
+		"SquadArena: members указывают на PlayerGrenadier1..2 и PlayerAssaultRifle1..2"
 	)
 	_check(raw_squad_player.initial_count == 4, "SquadArena: initial_count виден до _ready")
 	_check(raw_squad_player.team == Unit.Team.PLAYER, "SquadArena: team Squad сохранён в .tscn")
@@ -477,13 +481,13 @@ func _check_squad_arena() -> void:
 	_check(gun_squad.members.size() == 1 and gun_squad.members[0] is FieldGun, "SquadArena: пушка — отряд из одной машины")
 
 	var status: String = hud.get_status_text()
-	_check(status.contains("Свои: 17"), "SquadArena HUD: «Свои: 17»")
-	_check(status.contains("Противник: 17"), "SquadArena HUD: «Противник: 17»")
+	_check(status.contains("Свои: 18"), "SquadArena HUD: «Свои: 18»")
+	_check(status.contains("Противник: 18"), "SquadArena HUD: «Противник: 18»")
 	_check(status.contains("Отряды: 6/6"), "SquadArena HUD: строка «Отряды: 6/6»")
-	_check(status.contains("Бойцы: 17/17"), "SquadArena HUD: строка «Бойцы: 17/17»")
+	_check(status.contains("Бойцы: 18/18"), "SquadArena HUD: строка «Бойцы: 18/18»")
 
 	# --- Один приказ отряда, слоты, один маршрут якоря, пауза -------------
-	var squad_a: Squad = arena.get_node(^"PlayerForces/Squads/PlayerAssaultSquad1") as Squad
+	var squad_a: Squad = arena.get_node(^"PlayerForces/Squads/PlayerAssaultSquad") as Squad
 	var squad_b: Squad = arena.get_node(^"PlayerForces/Squads/PlayerRifleSquad") as Squad
 	selection.select_units([squad_a.members[0]])
 	_check(
@@ -497,8 +501,11 @@ func _check_squad_arena() -> void:
 	var card: String = hud.get_selection_text()
 	_check(card.contains(squad_a.get_title()), "HUD-карточка: имя отряда")
 	_check(card.contains("4/4"), "HUD-карточка: счётчик 4/4")
-	_check(card.contains("Штурмовик ×4/4"), "HUD-карточка: состав по ролям Штурмовик ×4/4")
-	_check(card.contains("Связки: 8") and card.contains("Дым: 4"), "HUD-карточка: суммарные заряды отряда")
+	_check(
+		card.contains("Гренадёр ×2/2") and card.contains("Стрелок ×2/2"),
+		"HUD-карточка: состав по ролям Гренадёр ×2/2 · Стрелок ×2/2"
+	)
+	_check(card.contains("Связки: 4") and card.contains("Дым: 2"), "HUD-карточка: суммарные заряды отряда")
 
 	var target_one: Vector3 = Vector3(-8.0, 0.0, 15.0)
 	squad_a.order_move(target_one, false)
@@ -606,7 +613,7 @@ func _check_squad_arena() -> void:
 	await get_tree().process_frame
 	card = hud.get_selection_text()
 	_check(card.contains("3/4"), "HUD-карточка обновилась после потери: 3/4")
-	_check(card.contains("Штурмовик ×3/4"), "HUD-карточка обновилась: Штурмовик ×3/4")
+	_check(card.contains("Гренадёр ×1/2"), "HUD-карточка обновилась: Гренадёр ×1/2")
 
 	var target_three: Vector3 = Vector3(-12.0, 0.0, 17.0)
 	squad_a.order_move(target_three, false)
@@ -629,7 +636,7 @@ func _check_squad_arena() -> void:
 	await get_tree().process_frame
 	card = hud.get_selection_text()
 	_check(card.contains(squad_a.get_title()) and card.contains(squad_b.get_title()), "HUD: карточка показывает оба отряда")
-	_check(card.contains("Бойцы: 7/8"), "HUD: общий счёт бойцов двух отрядов 7/8")
+	_check(card.contains("Бойцы: 8/9"), "HUD: общий счёт бойцов двух отрядов 8/9")
 	orders.issue_squad_order(Vector3(0.0, 0.0, 16.0), false)
 	var anchor_a: Vector3 = squad_a.orders[0] if not squad_a.orders.is_empty() else Vector3.ZERO
 	var anchor_b: Vector3 = squad_b.orders[0] if not squad_b.orders.is_empty() else Vector3.ZERO
@@ -647,7 +654,7 @@ func _check_squad_arena() -> void:
 	selection.clear_selection()
 	var ai: EnemyAIController = arena.get_node(^"EnemyAI") as EnemyAIController
 	ai.issue_orders()
-	var enemy_assault: Squad = arena.get_node(^"EnemyForces/Squads/EnemyAssaultSquad1") as Squad
+	var enemy_assault: Squad = arena.get_node(^"EnemyForces/Squads/EnemyAssaultSquad") as Squad
 	var enemy_gun: Squad = arena.get_node(^"EnemyForces/Squads/EnemyGunSquad") as Squad
 	_check(not enemy_assault.get_orders().is_empty(), "EnemyAI: отряд противника получил приказ Squad.order_move")
 	var enemy_units_ordered: bool = true

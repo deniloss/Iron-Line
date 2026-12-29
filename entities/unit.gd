@@ -188,6 +188,8 @@ var last_hit_zone: int = -1
 var last_damage_taken: float = 0.0
 var satchel_charges_left: int = 0
 var smoke_charges_left: int = 0
+## Остаток комплектов лечения медика. 0 — юнит не медик либо комплекты кончились.
+var medic_charges_left: int = 0
 var target: Unit = null
 ## Отряд юнита (runtime, не @export): его выставляет `Squad` при привязке состава.
 ## `null` — юнит без отряда, ведёт себя по-старому (M1–M5).
@@ -310,6 +312,7 @@ func _ready() -> void:
 			satchel_charges_left = maxi(profile.satchel.charges, 0)
 		if profile.smoke != null:
 			smoke_charges_left = maxi(profile.smoke.charges, 0)
+		medic_charges_left = maxi(profile.medic_charges, 0)
 	health = max_health
 	_rng.randomize()
 	# Фаза скана цели у каждого юнита своя: иначе все 200 сканируют в одном
@@ -726,6 +729,11 @@ func take_damage(amount: float, source: Unit = null, armor_roll: float = -1.0) -
 	_reveal_health_bar()
 	EventBus.unit_damaged.emit(self, final_amount)
 	if health <= 0.0:
+		# Медик своего отряда тратит комплект и поднимает бойца на 25 % здоровья.
+		# Себя медик не спасает: Squad.try_medic_save исключает самого пациента.
+		if squad != null and is_instance_valid(squad) and squad.try_medic_save(self):
+			_reveal_health_bar()
+			return
 		_die()
 
 

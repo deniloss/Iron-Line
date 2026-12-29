@@ -27,6 +27,10 @@ extends Resource
 ## `null` — дымовых гранат нет. Иначе заряды, дальность броска и размеры облака.
 @export var smoke: SmokeProfile
 
+@export_group("Медик")
+## Сколько комплектов лечения у медика на старте боя. 0 — юнит не медик.
+@export_range(0, 20, 1) var medic_charges: int = 0
+
 @export_group("Сектор обстрела")
 ## Скорость доводки на цель, град/с. 0 — без доводки.
 @export var turn_speed_degrees: float = 0.0

@@ -217,20 +217,20 @@ func _format_squad_card(squads: Array[Squad]) -> String:
 	var total_initial: int = 0
 	var satchels: int = 0
 	var smokes: int = 0
+	var healing: int = 0
 	for squad: Squad in squads:
 		total_alive += squad.alive_count
 		total_initial += squad.initial_count
 		satchels += squad.get_satchel_charges()
 		smokes += squad.get_smoke_charges()
+		healing += squad.get_medic_charges()
 		lines.append("%s · %d/%d" % [squad.get_title(), squad.alive_count, squad.initial_count])
 		var roles: String = squad.get_role_summary()
 		if not roles.is_empty():
 			lines.append(("  " + roles) if squads.size() > 1 else roles)
 	if squads.size() > 1:
 		lines.append("Бойцы: %d/%d" % [total_alive, total_initial])
-		lines.append("Связки: %d  ·  Дым: %d" % [satchels, smokes])
-	else:
-		lines.append("Связки: %d  ·  Дым: %d" % [satchels, smokes])
+	lines.append("Связки: %d  ·  Дым: %d  ·  Лечение: %d" % [satchels, smokes, healing])
 	return "\n".join(lines)
 
 
