@@ -74,6 +74,43 @@ static func build_slots(units: Array[Unit], target: Vector3) -> Array[Vector3]:
 	return slots
 
 
+## S1: слоты отряда по стабильному номеру бойца (`slot_index`). Сетка
+## ceil(sqrt(count)) с шагом `spacing`; фронт — поперёк направления от центроида
+## живых к точке приказа. Индекс в результате = slot_index бойца, поэтому слот
+## погибшего остаётся пустым, а остальные не съезжают. Сужение прохода (колонна) —
+## этап S3, здесь всегда пробуется сетка.
+static func build_squad_slots(
+	world: World3D,
+	centroid: Vector3,
+	target: Vector3,
+	count: int,
+	spacing: float,
+	body_radius: float
+) -> Array[Vector3]:
+	var slots: Array[Vector3] = []
+	if count <= 0:
+		return slots
+	var direction: Vector3 = target - centroid
+	direction.y = 0.0
+	if direction.length() < 0.1:
+		direction = FALLBACK_DIRECTION
+	else:
+		direction = direction.normalized()
+	var right: Vector3 = direction.cross(Vector3.UP).normalized()
+	var columns: int = int(ceil(sqrt(float(count))))
+	var rows: int = int(ceil(float(count) / float(columns)))
+	var clearance: float = minf(spacing * 0.5, SLOT_CLEARANCE_CAP)
+	for index: int in count:
+		var column: int = index % columns
+		var row: int = index / columns
+		var lateral: float = (float(column) - float(columns - 1) * 0.5) * spacing
+		# Первый ряд — ближе к цели, задние ряды уходят назад по направлению подхода.
+		var depth: float = (float(row) - float(rows - 1) * 0.5) * spacing
+		var slot: Vector3 = target + right * lateral + direction * depth
+		slots.append(NavPath.find_free_point(world, slot, clearance, body_radius))
+	return slots
+
+
 ## Шаг сетки по самому крупному юниту в отряде: танк не должен встать в шаг пехоты.
 static func _spacing(units: Array[Unit]) -> float:
 	var spacing: float = INFANTRY_SPACING

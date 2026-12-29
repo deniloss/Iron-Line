@@ -189,6 +189,11 @@ var last_damage_taken: float = 0.0
 var satchel_charges_left: int = 0
 var smoke_charges_left: int = 0
 var target: Unit = null
+## Отряд юнита (runtime, не @export): его выставляет `Squad` при привязке состава.
+## `null` — юнит без отряда, ведёт себя по-старому (M1–M5).
+var squad: Squad = null
+## Номер слота в строю отряда (закреплён за бойцом); -1 — юнит вне отряда.
+var slot_index: int = -1
 
 var _dead: bool = false
 var _profile: UnitProfile = null

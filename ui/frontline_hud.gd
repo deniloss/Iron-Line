@@ -18,6 +18,8 @@ const COLOR_LOSS: Color = Color(0.92, 0.4, 0.3, 1.0)
 
 var _status_label: Label
 var _selection_label: Label
+var _status_panel: Panel
+var _selection_panel: Panel
 var _feedback_label: Label
 var _result_overlay: ColorRect
 var _result_title: Label
@@ -36,6 +38,7 @@ func _ready() -> void:
 	EventBus.pause_changed.connect(_on_pause_changed)
 	EventBus.time_scale_changed.connect(_on_time_scale_changed)
 	EventBus.selection_changed.connect(_on_selection_changed)
+	EventBus.squad_selection_changed.connect(_on_squad_selection_changed)
 	EventBus.unit_died.connect(_on_unit_died)
 	EventBus.match_ended.connect(_on_match_ended)
 	EventBus.command_feedback.connect(_on_command_feedback)
@@ -49,6 +52,8 @@ func _exit_tree() -> void:
 		EventBus.time_scale_changed.disconnect(_on_time_scale_changed)
 	if EventBus.selection_changed.is_connected(_on_selection_changed):
 		EventBus.selection_changed.disconnect(_on_selection_changed)
+	if EventBus.squad_selection_changed.is_connected(_on_squad_selection_changed):
+		EventBus.squad_selection_changed.disconnect(_on_squad_selection_changed)
 	if EventBus.unit_died.is_connected(_on_unit_died):
 		EventBus.unit_died.disconnect(_on_unit_died)
 	if EventBus.match_ended.is_connected(_on_match_ended):
@@ -77,6 +82,10 @@ func _on_time_scale_changed(_scale: float) -> void:
 
 
 func _on_selection_changed(_units: Array[Unit]) -> void:
+	_refresh_selection()
+
+
+func _on_squad_selection_changed(_squads: Array[Squad]) -> void:
 	_refresh_selection()
 
 
@@ -137,22 +146,43 @@ func _refresh() -> void:
 func _refresh_status() -> void:
 	if _status_label == null:
 		return
-	_status_label.text = "ЛИНИЯ ФРОНТА · M4\nУничтожьте противника. Лимит — 8:00.\nСвои: %d   ·   Противник: %d   ·   %d:%02d\nSPACE — пауза: %s   ·   скорость ×%d" % [
+	var counters: String = "Свои: %d   ·   Противник: %d   ·   %d:%02d" % [
 		_count_team(Unit.Team.PLAYER),
 		_count_team(Unit.Team.ENEMY),
 		int(_get_remaining_seconds()) / 60,
 		int(_get_remaining_seconds()) % 60,
+	]
+	var pause_line: String = "SPACE — пауза: %s   ·   скорость ×%d" % [
 		"ДА" if GameState.is_paused else "нет",
 		int(GameState.time_scale),
 	]
+	var squad_line: String = _squad_status_line()
+	if squad_line.is_empty():
+		# Тексты M4 без отрядов не меняются: их ждут тесты FrontlineArena.
+		_status_label.text = (
+			"ЛИНИЯ ФРОНТА · M4\nУничтожьте противника. Лимит — 8:00.\n"
+			+ counters + "\n" + pause_line
+		)
+	else:
+		_status_label.text = (
+			"ОТРЯДЫ · SQUAD ARENA\nУничтожьте противника. Лимит — 8:00.\n"
+			+ counters + "\n" + squad_line + "\n" + pause_line
+		)
+	_fit_status_panel()
 
 
 func _refresh_selection() -> void:
 	if _selection_label == null:
 		return
+	var squads: Array[Squad] = _get_selected_squads()
+	if not squads.is_empty():
+		_selection_label.text = _format_squad_card(squads)
+		_fit_selection_panel()
+		return
 	var selected: Array[Unit] = _get_selected_units()
 	if selected.is_empty():
 		_selection_label.text = "ВЫДЕЛЕНО: 0\nЛКМ — выбрать своих бойцов\nG — связка  ·  F — дым"
+		_fit_selection_panel()
 		return
 	var names: Dictionary = {}
 	var order: Array[String] = []
@@ -177,6 +207,99 @@ func _refresh_selection() -> void:
 	_selection_label.text = "ВЫДЕЛЕНО: %d\n%s\nСвязки: %d  ·  Дым: %d" % [
 		selected.size(), summary, satchels, smokes
 	]
+	_fit_selection_panel()
+
+
+## S1: карточка отряда(ов) вместо списка отдельных бойцов.
+func _format_squad_card(squads: Array[Squad]) -> String:
+	var lines: Array[String] = []
+	var total_alive: int = 0
+	var total_initial: int = 0
+	var satchels: int = 0
+	var smokes: int = 0
+	for squad: Squad in squads:
+		total_alive += squad.alive_count
+		total_initial += squad.initial_count
+		satchels += squad.get_satchel_charges()
+		smokes += squad.get_smoke_charges()
+		lines.append("%s · %d/%d" % [squad.get_title(), squad.alive_count, squad.initial_count])
+		var roles: String = squad.get_role_summary()
+		if not roles.is_empty():
+			lines.append(("  " + roles) if squads.size() > 1 else roles)
+	if squads.size() > 1:
+		lines.append("Бойцы: %d/%d" % [total_alive, total_initial])
+		lines.append("Связки: %d  ·  Дым: %d" % [satchels, smokes])
+	else:
+		lines.append("Связки: %d  ·  Дым: %d" % [satchels, smokes])
+	return "\n".join(lines)
+
+
+## Строка «Отряды: N/M · Бойцы: A/B» для арен с отрядами; для M4 — пусто.
+func _squad_status_line() -> String:
+	var all_squads: Array[Squad] = _get_all_squads()
+	if all_squads.is_empty():
+		return ""
+	var squads_alive: int = 0
+	var squads_total: int = 0
+	var units_alive: int = 0
+	var units_total: int = 0
+	for squad: Squad in all_squads:
+		if squad.team != Unit.Team.PLAYER:
+			continue
+		squads_total += 1
+		if squad.is_alive():
+			squads_alive += 1
+		units_alive += squad.alive_count
+		units_total += squad.initial_count
+	return "Отряды: %d/%d   ·   Бойцы: %d/%d" % [
+		squads_alive, squads_total, units_alive, units_total
+	]
+
+
+func _fit_status_panel() -> void:
+	if _status_panel == null or _status_label == null:
+		return
+	var lines: int = _status_label.text.count("\n") + 1
+	var height: float = maxf(126.0, 24.0 + float(lines) * 25.0 + 14.0)
+	_status_panel.size = Vector2(500.0, height)
+	_status_label.size = Vector2(466.0, height - 24.0)
+
+
+func _fit_selection_panel() -> void:
+	if _selection_panel == null or _selection_label == null:
+		return
+	var lines: int = _selection_label.text.count("\n") + 1
+	var height: float = maxf(132.0, 24.0 + float(lines) * 23.0 + 16.0)
+	_selection_panel.offset_bottom = _selection_panel.offset_top + height
+	_selection_label.offset_bottom = _selection_label.offset_top + height - 24.0
+
+
+func _get_selected_squads() -> Array[Squad]:
+	var result: Array[Squad] = []
+	var selection: Node = get_tree().get_first_node_in_group(GROUP_SELECTION)
+	if selection == null or not selection.has_method("get_selected_squads"):
+		return result
+	var raw: Variant = selection.call("get_selected_squads")
+	if not (raw is Array):
+		return result
+	for node: Variant in raw:
+		var squad: Squad = node as Squad
+		if squad != null and is_instance_valid(squad):
+			result.append(squad)
+	return result
+
+
+func _get_all_squads() -> Array[Squad]:
+	var result: Array[Squad] = []
+	for node: Node in get_tree().get_nodes_in_group(Squad.GROUP_SQUADS):
+		var squad: Squad = node as Squad
+		if squad == null or not is_instance_valid(squad):
+			continue
+		if _arena != null and is_instance_valid(_arena):
+			if _arena != squad and not _arena.is_ancestor_of(squad):
+				continue
+		result.append(squad)
+	return result
 
 
 func _get_selected_units() -> Array[Unit]:
@@ -243,6 +366,7 @@ func _build_ui() -> void:
 	status_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	status_panel.add_theme_stylebox_override("panel", _panel_style())
 	add_child(status_panel)
+	_status_panel = status_panel
 
 	_status_label = Label.new()
 	_status_label.name = "PauseLabel"
@@ -265,6 +389,7 @@ func _build_ui() -> void:
 	selection_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	selection_panel.add_theme_stylebox_override("panel", _panel_style())
 	add_child(selection_panel)
+	_selection_panel = selection_panel
 
 	_selection_label = Label.new()
 	_selection_label.name = "SelectionLabel"

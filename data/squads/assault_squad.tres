@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SquadProfile" format=3]
+
+[ext_resource type="Script" path="res://data/unit_profile.gd" id="1_ll86o"]
+[ext_resource type="Resource" path="res://data/units/stormtrooper.tres" id="2_r1oh1"]
+[ext_resource type="Script" path="res://systems/squad_profile.gd" id="3_vmdsk"]
+
+[resource]
+resource_name = "Штурмовое отделение"
+script = ExtResource("3_vmdsk")
+id = &"assault_squad"
+display_name = "Штурмовое отделение"
+members = Array[ExtResource("1_ll86o")]([ExtResource("2_r1oh1"), ExtResource("2_r1oh1"), ExtResource("2_r1oh1"), ExtResource("2_r1oh1")])

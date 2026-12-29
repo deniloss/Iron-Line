@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SquadProfile" format=3]
+
+[ext_resource type="Script" path="res://data/unit_profile.gd" id="1_ryajc"]
+[ext_resource type="Resource" path="res://data/units/mg_team.tres" id="2_u1ye8"]
+[ext_resource type="Resource" path="res://data/units/rifleman.tres" id="3_12pm6"]
+[ext_resource type="Script" path="res://systems/squad_profile.gd" id="4_5oad4"]
+
+[resource]
+resource_name = "Пулемётное отделение"
+script = ExtResource("4_5oad4")
+id = &"mg_squad"
+display_name = "Пулемётное отделение"
+members = Array[ExtResource("1_ryajc")]([ExtResource("2_u1ye8"), ExtResource("3_12pm6"), ExtResource("3_12pm6")])

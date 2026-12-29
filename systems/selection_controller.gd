@@ -2,6 +2,8 @@ class_name SelectionController
 extends Node
 ## Выделение своих юнитов кликом и рамкой. Работает на паузе (`PROCESS_MODE_ALWAYS`).
 ## Рамку рисует узел из группы `selection_box` (см. `ui/selection_box.gd`), если он есть.
+## S1: выбор бойца из отряда раскрывается в весь отряд; враг по-прежнему не выделяется.
+## Юниты без squad (M1–M5) идут старым путём.
 
 const GROUP_SELECTION_BOX: StringName = &"selection_box"
 const GROUP_SELECTION: StringName = &"selection_controller"
@@ -11,7 +13,9 @@ const RAY_LENGTH: float = 2000.0
 @export var selectable_layer: int = 6
 @export var drag_threshold: float = 6.0
 
+## Плоский список выбранных живых бойцов (включая всех живых бойцов выбранных отрядов).
 var _selected: Array[Unit] = []
+var _selected_squads: Array[Squad] = []
 var _press_position: Vector2 = Vector2.ZERO
 var _press_active: bool = false
 var _box: Control
@@ -28,12 +32,15 @@ func _exit_tree() -> void:
 		EventBus.unit_died.disconnect(_on_unit_died)
 
 
-## Погибший юнит убирается из выделения.
+## Погибший юнит убирается из выделения; если погиб весь отряд — убирается и отряд.
 func _on_unit_died(unit: Unit) -> void:
-	if not _selected.has(unit):
+	var squad: Squad = unit.squad
+	var affected: bool = _selected.has(unit)
+	if squad != null and is_instance_valid(squad) and _selected_squads.has(squad):
+		affected = true
+	if not affected:
 		return
-	_selected.erase(unit)
-	EventBus.selection_changed.emit(get_selected())
+	_prune_selection()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -73,7 +80,7 @@ func select_at(screen_position: Vector2, additive: bool = false) -> void:
 	_set_selection([unit], additive)
 
 
-## Выделить всех своих юнитов внутри экранной рамки.
+## Выделить всех своих юнитов внутри экранной рамки. Попадание в бойца раскрывает отряд.
 func select_in_rect(screen_rect: Rect2, additive: bool = false) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
@@ -97,6 +104,7 @@ func clear_selection() -> void:
 
 
 ## Программное выделение: используется тестами и будущими горячими клавишами.
+## Юнит из отряда → выбирается отряд целиком.
 func select_units(nodes: Array, additive: bool = false) -> void:
 	var units: Array[Unit] = []
 	for node: Node in nodes:
@@ -106,9 +114,16 @@ func select_units(nodes: Array, additive: bool = false) -> void:
 	_set_selection(units, additive)
 
 
+## Живые бойцы выбранных отрядов (и выбранные одиночные юниты без отряда).
 func get_selected() -> Array[Unit]:
 	var copy: Array[Unit] = []
 	copy.assign(_selected)
+	return copy
+
+
+func get_selected_squads() -> Array[Squad]:
+	var copy: Array[Squad] = []
+	copy.assign(_selected_squads)
 	return copy
 
 
@@ -135,27 +150,84 @@ func _pick_unit(screen_position: Vector2) -> Unit:
 	return unit
 
 
+## Собрать следующее выделение из входных юнитов (отряд раскрывается) и применить.
 func _set_selection(units: Array[Unit], additive: bool) -> void:
-	var next: Array[Unit] = []
+	var next_squads: Array[Squad] = []
+	var next_solo: Array[Unit] = []
 	if additive:
-		next.assign(_selected)
+		next_squads.assign(_selected_squads)
+		for unit: Unit in _selected:
+			if _is_selectable(unit) and unit.squad == null and not next_solo.has(unit):
+				next_solo.append(unit)
+
 	for unit: Unit in units:
-		# Выделять можно только своих: враг не должен получать приказы игрока.
-		if unit == null or not is_instance_valid(unit) or not unit.is_player():
+		if not _is_selectable(unit):
 			continue
-		if not next.has(unit):
-			next.append(unit)
+		var squad: Squad = unit.squad
+		if squad != null and is_instance_valid(squad) and squad.is_alive() and squad.team == Unit.Team.PLAYER:
+			if not next_squads.has(squad):
+				next_squads.append(squad)
+		elif not next_solo.has(unit):
+			next_solo.append(unit)
+
+	_apply_selection(next_squads, next_solo)
+
+
+## Пересчитать выделение после смерти: живы ли отряды, кто из бойцов ещё жив.
+func _prune_selection() -> void:
+	var next_squads: Array[Squad] = []
+	for squad: Squad in _selected_squads:
+		if squad != null and is_instance_valid(squad) and squad.is_alive() and squad.team == Unit.Team.PLAYER:
+			next_squads.append(squad)
+	var next_solo: Array[Unit] = []
+	for unit: Unit in _selected:
+		if _is_selectable(unit) and unit.squad == null:
+			next_solo.append(unit)
+	_apply_selection(next_squads, next_solo)
+
+
+## Единая точка изменения выделения: кольца, `_selected`, сигналы.
+func _apply_selection(next_squads: Array[Squad], next_solo: Array[Unit]) -> void:
+	var squads: Array[Squad] = []
+	for squad: Squad in next_squads:
+		if squad == null or not is_instance_valid(squad) or not squad.is_alive():
+			continue
+		if squad.team != Unit.Team.PLAYER:
+			continue
+		squads.append(squad)
+
+	var next_units: Array[Unit] = []
+	for squad: Squad in squads:
+		for unit: Unit in squad.get_alive_members():
+			if not next_units.has(unit):
+				next_units.append(unit)
+	for unit: Unit in next_solo:
+		if not _is_selectable(unit):
+			continue
+		if unit.squad != null and squads.has(unit.squad):
+			continue
+		if not next_units.has(unit):
+			next_units.append(unit)
 
 	for unit: Unit in _selected:
-		if unit != null and is_instance_valid(unit) and not next.has(unit):
+		if unit != null and is_instance_valid(unit) and not next_units.has(unit):
 			unit.set_selected(false)
-
-	_selected.clear()
-	for unit: Unit in next:
+	for unit: Unit in next_units:
 		unit.set_selected(true)
-		_selected.append(unit)
 
+	_selected = next_units
+	_selected_squads = squads
 	EventBus.selection_changed.emit(get_selected())
+	EventBus.squad_selection_changed.emit(get_selected_squads())
+
+
+func _is_selectable(unit: Unit) -> bool:
+	return (
+		unit != null
+		and is_instance_valid(unit)
+		and unit.is_alive()
+		and unit.is_player()
+	)
 
 
 func _show_box(from: Vector2, to: Vector2) -> void:

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SquadProfile" format=3]
+
+[ext_resource type="Script" path="res://data/unit_profile.gd" id="1_506p4"]
+[ext_resource type="Resource" path="res://data/units/field_gun.tres" id="2_rsx1s"]
+[ext_resource type="Script" path="res://systems/squad_profile.gd" id="3_af2j1"]
+
+[resource]
+resource_name = "Полевая пушка"
+script = ExtResource("3_af2j1")
+id = &"field_gun_squad"
+display_name = "Полевая пушка"
+kind = 2
+members = Array[ExtResource("1_506p4")]([ExtResource("2_rsx1s")])
+spacing = 3.0
