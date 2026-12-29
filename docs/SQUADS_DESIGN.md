@@ -161,7 +161,10 @@ G/F перебирают бойцов, «заряд отряда» = сумма 
 - **EventBus**: существующие сигналы не менять; добавить `squad_selection_changed(squads)`,
   `squad_destroyed(squad)`. `Squad` слушает `unit_died`.
 - **Пауза (DR-002)**: `Squad` — `Pausable`, `OrderController`/Selection — `Always`.
-- **`@tool` (DR-014)**: `Squad` не `@tool`, `Unit.squad` не `@export`; `Unit` остаётся `@tool`.
+- **`@tool` (DR-014)**: `Squad` — `@tool` с защитным выходом из игровых циклов (по
+  требованию владельца: поля отряда видны в инспекторе); `Unit.squad` не `@export`;
+  `Unit` остаётся `@tool`. Состав в сцене — `member_paths: Array[NodePath]` (Godot 4.8
+  не сериализует массив ссылок на узлы), runtime `members` разворачивается из путей.
 - **Профили**: `SquadProfile` новый; в `UnitProfile` только `medic_charges = 0`
   (старые `.tres` валидны).
 - **`UnitIndex`** остаётся по `Unit`; `PerfCounters` не меняются.

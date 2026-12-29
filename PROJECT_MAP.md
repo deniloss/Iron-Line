@@ -28,9 +28,11 @@
 | `simulation/suppression_system.gd` | `SuppressionSystem`: подавление 0–100, множители скорости и точности, восстановление |
 | `simulation/armor_facing.gd` | `ArmorFacing`: зоны `FRONT/SIDE/REAR/TRACKS`, сравнение брони с пробитием, рикошет; `FRONT_RICOCHET_CHANCE = 0.25` |
 | `autoload/game_state.gd` | Тактическая пауза и скорость времени (`is_paused`, `toggle_pause`, `set_time_scale`), сброс/рестарт матча (`reset_for_new_match`, `restart_match`), действие `R` |
-| `autoload/event_bus.gd` | Сигналы: `pause_changed`, `selection_changed`, `orders_changed`, `time_scale_changed`, `shot_fired`, `unit_damaged`, `unit_died`, `satchel_used`, `smoke_deployed`, `command_feedback`, `match_ended` |
+| `autoload/event_bus.gd` | Сигналы: `pause_changed`, `selection_changed`, `orders_changed`, `time_scale_changed`, `shot_fired`, `unit_damaged`, `unit_died`, `satchel_used`, `smoke_deployed`, `command_feedback`, `match_ended`, `squad_selection_changed`, `squad_destroyed`, `squad_orders_changed` |
+| `data/squad_profile.gd`, `data/squads/*.tres` | `SquadProfile`: id, display_name, kind, состав `members: Array[UnitProfile]`, spacing, route_clearance; 4 пехотных типа + танк + пушка |
+| `data/units/medic.tres`, `grenadier.tres`, `at_rifleman.tres`, `data/weapons/at_rifle.tres` | Роли S2: медик (2 комплекта), гренадёр, ПТ-стрелок и ПТ-ружьё (pen 45) |
 | `data/smoke_profile.gd`, `data/smokes/assault_smoke.tres` | `SmokeProfile`: заряды, дальность броска, радиус/высота/длительность облака |
-| `entities/unit.gd` | `Unit`: сторона, выделение, движение по собственному маршруту (`_path`, допуск прибытия, антизастревание), бой, здоровье, подавление, `mobility`, броня, связки, ручные `throw_smoke`/`use_satchel_nearby`, `auto_use_satchel`, `SightRangeRing`, `FireArc`; группа `Характеристики` — прокси-поля профиля (copy-on-write), группа `Движение` — `route_clearance`, `route_rounding`, `arrival_radius` |
+| `entities/unit.gd` | `Unit`: сторона, выделение, движение по собственному маршруту (`_path`, допуск прибытия, антизастревание), бой, здоровье, подавление, `mobility`, броня, связки, ручные `throw_smoke`/`use_satchel_nearby`, `auto_use_satchel`, `SightRangeRing`, `FireArc`; группа `Характеристики` — прокси-поля профиля (copy-on-write), группа `Движение` — `route_clearance`, `route_rounding`, `arrival_radius`; runtime `squad`, `slot_index`, `speed_cap`, `last_order_skipped`, `medic_charges_left`, спасение медиком в `take_damage` |
 | `entities/tank.gd` | `Tank`: бронированный юнит, корпус/башня/гусеницы примитивами, поворот корпуса по движению, полуширина корпуса 1,35 м для запаса маршрута |
 | `entities/field_gun.gd` | `FieldGun`: статичная пушка, ствол и сектор обстрела примитивами |
 | `entities/smoke_cloud.gd` | `SmokeCloud`: цилиндр дыма на слое 5, `radius`, `height`, `duration` |
@@ -40,31 +42,39 @@
 | `scenes/entities/Tank.tscn`, `FieldGun.tscn`, `SmokeCloud.tscn` | Сцены-заготовки M3: танк, полевая пушка, дым; меши и коллизии лежат в сценах (видны в редакторе) |
 | `scenes/entities/Obstacle.tscn` | Препятствие: куб 2×1.5×2 с коллизией, слой 4 `cover_hard` |
 | `systems/camera_rig.gd` | `CameraRig`: движение WASD, зум колесом и жестами тачпада (PanGesture/MagnifyGesture, до 60), работает на паузе (`Always`) |
-| `systems/selection_controller.gd` | `SelectionController`: выделение кликом и рамкой только своих юнитов, `Always`; убирает погибших из выделения |
-| `systems/order_controller.gd` | `OrderController`: приказ по ПКМ, Shift+ПКМ в очередь, `issue_order` раздаёт отряду слоты построения, `Always` |
-| `systems/formation.gd` | `Formation`: слоты построения отряда (шаг по типу юнита, фронт поперёк подхода, проверка свободного места) |
-| `systems/route_view.gd` | `RouteView`: линия фактического маршрута выделенных юнитов (`get_display_path`), видна на паузе |
+| `systems/squad.gd` | `Squad` (`@tool`, Node): члены по `member_paths`, стабильные слоты, один маршрут якоря (`get_display_route`), очередь приказов, потери, pace, сторож застревания |
+| `systems/squad_profile.gd` | `SquadProfile` (Resource): состав отряда, spacing, route_clearance, kind |
+| `systems/selection_controller.gd` | `SelectionController`: выделение кликом/рамкой своих — отряд целиком, `get_selected()`, `get_selected_squads()`, `Always` |
+| `systems/order_controller.gd` | `OrderController`: ПКМ/Shift+ПКМ, отрядные приказы (`issue_squad_order`), сетка якорей по подходу, порционная раздача ≤2 отряда/физкадр; старый `issue_order` для юнитов без squad, `Always` |
+| `systems/formation.gd` | `Formation`: слоты построения (`build_slots`), `build_squad_formation` — сетка или колонна в узком, уникальность слотов; шаг 1,8 / 4,0 / 3,0 м |
+| `systems/route_view.gd` | `RouteView`: одна линия маршрута якоря на отряд (`get_display_route`, кэш), для юнитов без squad — `get_display_path`, видна на паузе |
 | `systems/navigation_baker.gd` | `NavigationBaker`: печёт навмеш арены при старте по коллизиям |
 | `systems/tracer_view.gd` | `TracerView`: трассеры выстрелов по `EventBus.shot_fired`, кольцевой буфер 512, пересборка меша раз в кадр, `Pausable` |
 | `systems/ability_controller.gd` | `AbilityController`: ручные команды `G` (связка) и `F` (дым), сообщения через `EventBus.command_feedback`, `Always` |
 | `systems/scenario_controller.gd` | `ScenarioController`: победа/поражение по сторонам, лимит времени 8:00, пауза после исхода, `EventBus.match_ended` |
-| `systems/enemy_ai_controller.gd` | `EnemyAIController`: простой ИИ — танк в центр, пехота на фланги, остановка в радиусе оружия |
-| `ui/frontline_hud.gd` | `FrontlineHUD` (узел `HUD`): цель, счётчики, время, выделение и заряды, подсказки, результат, рестарт; создаёт рамку `HUD/SelectionBox`; `HUD/PauseLabel` |
+| `systems/enemy_ai_controller.gd` | `EnemyAIController`: простой ИИ — танк в центр, пехота на фланги, остановка в радиусе оружия; отрядные приказы для отрядов, старый путь для юнитов без squad |
+| `ui/frontline_hud.gd` | `FrontlineHUD` (узел `HUD`): цель, счётчики, время, выделение и заряды, подсказки, результат, рестарт; карточка отряда (состав, лечение), создаёт рамку `HUD/SelectionBox`; `HUD/PauseLabel` |
 | `scenes/main.tscn` | Сцена-обёртка: инстансит `FrontlineArena` под именем узла `CombatArena`; используется M0-проверкой |
 | `scenes/arenas/FrontlineArena.tscn`, `scenes/arenas/frontline_arena.gd` | Играбельная арена M4: окружение и 12 юнитов лежат в `.tscn` и видны в редакторе; камера, контроллеры, навигация, ИИ и HUD добавляются в `_ready`; сценарий 6×6, ручные способности |
 | `scenes/arenas/CombatArena.tscn`, `scenes/arenas/combat_arena.gd` | Прежняя боевая песочница M2–M3: поле 120×120, укрытия, трассеры, HUD; сохранена для проверок M2 |
 | `scenes/arenas/TestArena.tscn`, `scenes/arenas/test_arena.gd` | Песочница M1: три учебных юнита, навигация, маршрут, HUD |
+| `scenes/arenas/SquadArena.tscn`, `scenes/arenas/squad_arena.gd` | Сцена M6: поле 120×120, 6 отрядов и 18 юнитов на сторону в `.tscn`, отрядное управление, состав по ролям |
 | `tests/test_runner.tscn`, `tests/test_runner.gd` | Headless-проверки M0 |
 | `tests/m1_test_runner.tscn`, `tests/m1_test_runner.gd` | Headless-проверки M1: камера, выделение, приказы, скорость времени |
 | `tests/m2_test_runner.tscn`, `tests/m2_test_runner.gd` | Headless-проверки M2: данные, `LOSTest`, `SuppressionTest`, бой, трассеры, видимость, круг, арена |
 | `tests/m3_test_runner.tscn`, `tests/m3_test_runner.gd` | Headless-проверки M3: `ArmorFacingTest`, `SmokeBlockTest`, `SatchelDisableTest`, сектор пушки, сцены M3, прокси-поля `Unit` |
 | `tests/m4_test_runner.tscn`, `tests/m4_test_runner.gd` | Headless-проверки M4: дым и ручные команды, контроллер матча, ИИ, статическая арена и её узлы в `.tscn`, HUD, сброс состояния |
 | `tests/m5_test_runner.tscn`, `tests/m5_test_runner.gd` | Headless-проверки M5: индекс юнитов, такт сканов и LOS, бюджет кандидатов, кэш `is_free` |
+| `tests/m6_test_runner.tscn`, `tests/m6_test_runner.gd` | Headless-проверки M6 (S1): `SquadTest`, `SquadRouteTest`, `SquadArena`, HUD-карточка — 190 проверок |
+| `tests/s2_test_runner.tscn`, `tests/s2_test_runner.gd` | Headless-проверки S2: составы 4 пехотных типов, медик, ПТ-ружьё, G/F отрядом, HUD — 64 проверки |
+| `tests/s3_test_runner.tscn`, `tests/s3_test_runner.gd` | Headless-проверки S3: колонна в проходе 4 м, сторож застревания, pace, сетка якорей — 70 проверок |
 | `perf/bench_arena.tscn`, `perf/bench_arena.gd` | Стенд M5: N пехоты на сторону + танки/пушки, бой и трассеры, параметры через CLI после `--` |
 | `perf/perf_probe.gd` | `PerfProbe`: окно замера (прогрев/замер), frame time median/p95/max, draw calls, память, JSON |
 | `perf/baselines/*.json` | Замеры «до/после» M5 (`before-N`, `after-N`, `after-window-*`) |
 | `docs/M4_MANUAL_CHECKLIST.md` | Ручной чек-лист владельца для играбельного среза M4 |
 | `docs/reports/2026-12-29-m5-masshtab.md` | Отчёт M5: стенд, замеры «до/после», правки и риски |
-| `docs/SQUADS_DESIGN.md` | Проект дизайна системы отрядов (Squad) — на вердикт владельца, код не начат |
+| `docs/SQUADS_DESIGN.md` | Дизайн системы отрядов (Squad), утверждён владельцем 2026-12-29, реализован (M6) |
+| `docs/reports/2026-12-29-m6-otryady.md` | Отчёт M6: отряды S1–S3, роли, тесты, отступления |
 
-Папки `data/` и `simulation/` заведены в M2, `perf/` — в M5. Слои физики и автозагрузки заданы в `project.godot`.
+Папки `data/` и `simulation/` заведены в M2, `perf/` — в M5, `data/squads/` — в M6.
+Слои физики и автозагрузки заданы в `project.godot`.
