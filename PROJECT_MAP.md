@@ -65,5 +65,6 @@
 | `perf/baselines/*.json` | Замеры «до/после» M5 (`before-N`, `after-N`, `after-window-*`) |
 | `docs/M4_MANUAL_CHECKLIST.md` | Ручной чек-лист владельца для играбельного среза M4 |
 | `docs/reports/2026-12-29-m5-masshtab.md` | Отчёт M5: стенд, замеры «до/после», правки и риски |
+| `docs/SQUADS_DESIGN.md` | Проект дизайна системы отрядов (Squad) — на вердикт владельца, код не начат |
 
 Папки `data/` и `simulation/` заведены в M2, `perf/` — в M5. Слои физики и автозагрузки заданы в `project.godot`.
