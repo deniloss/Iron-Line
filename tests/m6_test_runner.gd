@@ -638,6 +638,12 @@ func _check_squad_arena() -> void:
 	_check(card.contains(squad_a.get_title()) and card.contains(squad_b.get_title()), "HUD: карточка показывает оба отряда")
 	_check(card.contains("Бойцы: 8/9"), "HUD: общий счёт бойцов двух отрядов 8/9")
 	orders.issue_squad_order(Vector3(0.0, 0.0, 16.0), false)
+	# S3: приказ нескольким отрядам раздаётся порциями по `SQUADS_PER_FRAME`
+	# за физический кадр (OrderController — Always, поэтому и на паузе).
+	for _wait_dispatch: int in 8:
+		if squad_a.orders.size() == 1 and squad_b.orders.size() == 1:
+			break
+		await get_tree().physics_frame
 	var anchor_a: Vector3 = squad_a.orders[0] if not squad_a.orders.is_empty() else Vector3.ZERO
 	var anchor_b: Vector3 = squad_b.orders[0] if not squad_b.orders.is_empty() else Vector3.ZERO
 	_check(not squad_a.orders.is_empty() and not squad_b.orders.is_empty(), "Приказ нескольким отрядам дошёл до обоих")

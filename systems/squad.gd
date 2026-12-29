@@ -12,8 +12,14 @@ const DEFAULT_SPACING: float = 1.8
 const DEFAULT_ROUTE_CLEARANCE: float = 1.6
 ## Насколько якорь должен подойти к точке маршрута, чтобы она считалась пройденной.
 const ROUTE_POINT_RADIUS: float = 1.0
-## Как часто отряд проверяет, что все бойцы закончили движение.
-const COMPLETION_CHECK_INTERVAL: float = 0.25
+## S3: как часто сторож отряда проверяет завершение и застревание, с.
+const WATCHDOG_INTERVAL: float = 0.5
+## S3: сколько секунд якорь не сдвигается, прежде чем отменить приказ, с.
+const STUCK_TIMEOUT: float = 1.5
+## S3: минимальный сдвиг якоря между проверками, который считается прогрессом, м.
+const STUCK_PROGRESS_MIN: float = 0.1
+## Текст команде, когда сторож отменил приказ застрявшего отряда.
+const STUCK_FEEDBACK: String = "Отряд не может пройти — приказ отменён"
 ## Доля максимального здоровья, с которой боец остаётся после спасения медиком.
 const MEDIC_SAVE_HEALTH_FRACTION: float = 0.25
 
@@ -97,7 +103,14 @@ var _route_cursor: int = 0
 var _route_revision: int = 0
 var _bound: bool = false
 var _destroyed: bool = false
-var _completion_timer: float = 0.0
+var _watchdog_timer: float = WATCHDOG_INTERVAL
+var _stuck_time: float = 0.0
+var _last_progress_anchor: Vector3 = Vector3.ZERO
+## S3: последний приказ разложен колонной (следующий снова пробует сетку).
+var _formation_column: bool = false
+## S3: счётчик ручных clear_orders — по нему OrderController отбрасывает
+## отложенные задачи, устаревшие к моменту раздачи.
+var _clear_serial: int = 0
 
 
 func _ready() -> void:
@@ -120,24 +133,45 @@ func _exit_tree() -> void:
 		EventBus.unit_died.disconnect(_on_unit_died)
 
 
-## Проверка окончания движения: когда все живые бойцы сняли свои приказы,
-## очередь отряда и линия маршрута тоже очищаются. На паузе не работает (Pausable).
+## S3: сторож отряда, раз в 0.5 с (на паузе не работает — Pausable).
+## 1) Все живые сняли личные приказы, а очередь отряда ещё не пуста → очистить её.
+## 2) Якорь не сдвигается ≥ 1.5 с при наличии приказов → отменить приказ отряда
+##    и всех бойцов, сообщить `command_feedback`. Индивидуальный антизастревающий
+##    механизм `Unit` не тронут — сторож только над ним.
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	if orders.is_empty():
 		return
-	_completion_timer -= delta
-	if _completion_timer > 0.0:
+	_watchdog_timer -= delta
+	if _watchdog_timer > 0.0:
 		return
-	_completion_timer = COMPLETION_CHECK_INTERVAL
+	_watchdog_timer = WATCHDOG_INTERVAL
 	if not is_alive():
 		_finish_orders()
 		return
+	var all_idle: bool = true
 	for unit: Unit in get_alive_members():
 		if not unit.get_orders().is_empty():
-			return
-	_finish_orders()
+			all_idle = false
+			break
+	if all_idle:
+		# Бойцы сняли личные приказы. Если кто-то закончил путь пропуском точки
+		# (антизастревающий механизм Unit сдался раньше 1.5 с) — это провал:
+		# отменяем очередь и сообщаем команде. Иначе все дошли — тихо завершаем.
+		if _any_unit_skipped_last_order():
+			_cancel_stuck_orders()
+		else:
+			_finish_orders()
+		return
+	var current_anchor: Vector3 = anchor
+	if _flat_distance(current_anchor, _last_progress_anchor) >= STUCK_PROGRESS_MIN:
+		_last_progress_anchor = current_anchor
+		_stuck_time = 0.0
+		return
+	_stuck_time += WATCHDOG_INTERVAL
+	if _stuck_time >= STUCK_TIMEOUT:
+		_cancel_stuck_orders()
 
 
 func is_alive() -> bool:
@@ -193,6 +227,16 @@ func get_route_revision() -> int:
 	return _route_revision
 
 
+## S3: последний приказ разложен колонной? Следующий приказ снова пробует сетку.
+func is_column_formation() -> bool:
+	return _formation_column
+
+
+## S3: номер поколения приказов для отбрасывания устаревших отложенных задач.
+func get_clear_serial() -> int:
+	return _clear_serial
+
+
 func get_orders() -> Array[Vector3]:
 	var copy: Array[Vector3] = []
 	copy.assign(orders)
@@ -217,6 +261,10 @@ func order_move(point: Vector3, queue: bool = false) -> void:
 	var from_anchor: Vector3 = anchor
 	_rebuild_route(from_anchor)
 	_issue_slots(point, queue, from_anchor)
+	_apply_pace()
+	_watchdog_timer = WATCHDOG_INTERVAL
+	_stuck_time = 0.0
+	_last_progress_anchor = anchor
 	EventBus.squad_orders_changed.emit(self)
 
 
@@ -228,6 +276,9 @@ func clear_orders() -> void:
 	_route_cursor = 0
 	_slots.fill(Vector3.ZERO)
 	_route_revision += 1
+	_formation_column = false
+	_clear_serial += 1
+	_reset_watchdog()
 	for unit: Unit in get_alive_members():
 		unit.clear_orders()
 	if had_orders and is_inside_tree() and not Engine.is_editor_hint():
@@ -440,6 +491,7 @@ func _rebuild_route(from_anchor: Vector3) -> void:
 
 
 ## Разложить точку приказа по стабильным слотам и отдать приказ каждому живому бойцу.
+## S3: выбор «сетка или колонна» — в `Formation.build_squad_formation`.
 func _issue_slots(point: Vector3, queue: bool, centroid: Vector3) -> void:
 	if _slots.size() != initial_count:
 		_slots.resize(initial_count)
@@ -450,11 +502,13 @@ func _issue_slots(point: Vector3, queue: bool, centroid: Vector3) -> void:
 	var body_radius: float = 0.0
 	for unit: Unit in living:
 		body_radius = maxf(body_radius, unit.get_body_radius())
-	var slots: Array[Vector3] = Formation.build_squad_slots(
-		_get_world(), centroid, point, initial_count, spacing, body_radius
+	var formation: Formation.SquadFormation = Formation.build_squad_formation(
+		_get_world(), _route, centroid, point, initial_count, spacing, body_radius
 	)
+	var slots: Array[Vector3] = formation.slots
 	if slots.size() != initial_count:
 		return
+	_formation_column = formation.is_column
 	for unit: Unit in living:
 		var index: int = unit.slot_index
 		if index < 0 or index >= _slots.size():
@@ -474,14 +528,62 @@ func _slot_has_living_owner(slot_index: int) -> bool:
 	return false
 
 
+## S3: кто-то из живых бросил последний приказ через пропуск точки (не дошёл).
+func _any_unit_skipped_last_order() -> bool:
+	for unit: Unit in get_alive_members():
+		if unit.last_order_skipped:
+			return true
+	return false
+
+
 func _finish_orders() -> void:
 	orders.clear()
 	_route = PackedVector3Array()
 	_route_cursor = 0
 	_slots.fill(Vector3.ZERO)
 	_route_revision += 1
+	_formation_column = false
+	_reset_watchdog()
+	# Бойцы, дошедшие до своих слотов, уже вернули speed_cap в INF; страхуемся
+	# на случай, если очередь отряда очищена сторожем раньше их собственного пути.
+	for unit: Unit in get_alive_members():
+		unit.speed_cap = INF
 	if is_inside_tree() and not Engine.is_editor_hint():
 		EventBus.squad_orders_changed.emit(self)
+
+
+## S3: сторож отменил приказ, который отряд не может выполнить.
+func _cancel_stuck_orders() -> void:
+	orders.clear()
+	_route = PackedVector3Array()
+	_route_cursor = 0
+	_slots.fill(Vector3.ZERO)
+	_route_revision += 1
+	_formation_column = false
+	_reset_watchdog()
+	for unit: Unit in get_alive_members():
+		unit.clear_orders()
+	EventBus.squad_orders_changed.emit(self)
+	EventBus.command_feedback.emit(STUCK_FEEDBACK)
+
+
+func _reset_watchdog() -> void:
+	_watchdog_timer = WATCHDOG_INTERVAL
+	_stuck_time = 0.0
+	_last_progress_anchor = anchor
+
+
+## S3: темп отряда. Всем живым — минимальная скорость живых (базовая с учётом
+## обездвиживания, но без подавления). Обездвиженные (скорость 0) в минимум не
+## входят, иначе отряд заклинило бы; если таких нет — pace = INF.
+func _apply_pace() -> void:
+	var pace: float = INF
+	for unit: Unit in get_alive_members():
+		var speed: float = unit.get_pace_speed()
+		if speed > 0.01:
+			pace = minf(pace, speed)
+	for unit: Unit in get_alive_members():
+		unit.speed_cap = pace
 
 
 func _on_unit_died(unit: Unit) -> void:
@@ -500,6 +602,11 @@ func _on_unit_died(unit: Unit) -> void:
 		_route_revision += 1
 		EventBus.squad_orders_changed.emit(self)
 		EventBus.squad_destroyed.emit(self)
+		return
+	# S3: после потери пересчитываем темп по оставшимся живым (медленный погиб —
+	# отряд больше не тащится на его скорости).
+	if not orders.is_empty():
+		_apply_pace()
 
 
 func _add_role(

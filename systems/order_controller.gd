@@ -9,13 +9,25 @@ const GROUP_SELECTION: StringName = &"selection_controller"
 const RAY_LENGTH: float = 2000.0
 ## Зазор между якорями соседних отрядов сверх ширины их строя, м.
 const SQUAD_ANCHOR_GAP: float = 4.0
+## S3: сколько отрядов получают приказ за один физический кадр (порционная раздача
+## путей: у отряда 5 бойцов — это ≤ 10 личных маршрутов за кадр вместо всех сразу).
+const SQUADS_PER_FRAME: int = 2
 
 @export var order_action: StringName = &"order_move"
 @export var terrain_layer: int = 1
 
+## S3: отложенные приказы отрядам: [{squad: Squad, point: Vector3, queue: bool}].
+var _pending_squad_orders: Array[Dictionary] = []
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+## S3: порционная раздача. OrderController — Always, поэтому на паузе очередь тоже
+## расходится (по 2 отряда за физический кадр), а не копится до снятия паузы.
+func _physics_process(_delta: float) -> void:
+	_dispatch_pending_squad_orders()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -81,6 +93,9 @@ func issue_order(point: Vector3, queue: bool = false, units: Array[Unit] = []) -
 ## S1-приказ отрядам. Если squads не переданы — берёт выбранные отряды.
 ## Один отряд идёт точно в точку; несколько разносятся сеткой якорей
 ## с шагом «ширина строя + 4 м», чтобы не сходиться в одну точку.
+## S3: приказ не исполняется синхронно — он встаёт в очередь и раздаётся
+## порциями `SQUADS_PER_FRAME` за физический кадр (R1/BL-006: не строить все
+## маршруты в одном кадре). Кто куда идёт, не меняется: якоря считаются сразу.
 func issue_squad_order(point: Vector3, queue: bool = false, squads: Array[Squad] = []) -> void:
 	var targets: Array[Squad] = []
 	for squad: Squad in squads:
@@ -93,32 +108,67 @@ func issue_squad_order(point: Vector3, queue: bool = false, squads: Array[Squad]
 				targets.append(squad)
 	if targets.is_empty():
 		return
-	if targets.size() == 1:
-		targets[0].order_move(point, queue)
-		return
 	var anchors: Array[Vector3] = build_squad_anchors(point, targets)
 	for index: int in targets.size():
-		targets[index].order_move(anchors[index], queue)
+		_pending_squad_orders.append({
+			"squad": targets[index],
+			"point": anchors[index],
+			"queue": queue,
+			"clear_serial": targets[index].get_clear_serial(),
+		})
 
 
-## Простая сетка якорей вокруг точки приказа. Порядок результата = порядок squads.
+## Сколько отрядов ещё ждут своей порции приказа (S3, для тестов и отладки).
+func get_pending_squad_order_count() -> int:
+	return _pending_squad_orders.size()
+
+
+func _dispatch_pending_squad_orders() -> void:
+	var dispatched: int = 0
+	while not _pending_squad_orders.is_empty() and dispatched < SQUADS_PER_FRAME:
+		var task: Dictionary = _pending_squad_orders.pop_front()
+		dispatched += 1
+		var squad: Squad = task.get("squad") as Squad
+		if squad == null or not is_instance_valid(squad) or not squad.is_alive():
+			continue
+		if squad.get_clear_serial() != int(task.get("clear_serial", 0)):
+			# Приказ успели снять вручную, пока задача ждала своей порции.
+			continue
+		var point: Vector3 = task.get("point", Vector3.ZERO)
+		var queue: bool = bool(task.get("queue", false))
+		squad.order_move(point, queue)
+
+
+## Сетка якорей вокруг точки приказа. Порядок результата = порядок squads.
+## S3: сетка развёрнута по направлению подхода (центроид отрядов → точка):
+## колонки идут поперёк подхода, ряды — вдоль. Шаг — max(ширина строя) + 4 м,
+## поэтому якоря (и их слоты) соседних отрядов не совпадают и не наезжают.
 func build_squad_anchors(point: Vector3, squads: Array[Squad]) -> Array[Vector3]:
 	var anchors: Array[Vector3] = []
 	if squads.is_empty():
 		return anchors
 	var step: float = 0.0
+	var centroid: Vector3 = Vector3.ZERO
 	for squad: Squad in squads:
 		step = maxf(step, squad.get_frontage() + SQUAD_ANCHOR_GAP)
+		centroid += squad.anchor
+	centroid /= float(squads.size())
 	step = maxf(step, SQUAD_ANCHOR_GAP)
+	var forward: Vector3 = point - centroid
+	forward.y = 0.0
+	if forward.length() < 0.1:
+		forward = Formation.FALLBACK_DIRECTION
+	else:
+		forward = forward.normalized()
+	var right: Vector3 = forward.cross(Vector3.UP).normalized()
 	var columns: int = int(ceil(sqrt(float(squads.size()))))
 	var rows: int = int(ceil(float(squads.size()) / float(columns)))
 	for index: int in squads.size():
 		var column: int = index % columns
 		var row: int = index / columns
-		var offset: Vector3 = Vector3(
-			(float(column) - float(columns - 1) * 0.5) * step,
-			0.0,
-			(float(row) - float(rows - 1) * 0.5) * step
+		var offset: Vector3 = (
+			right * ((float(column) - float(columns - 1) * 0.5) * step)
+			+ forward * ((float(row) - float(rows - 1) * 0.5) * step)
 		)
 		anchors.append(point + offset)
 	return anchors

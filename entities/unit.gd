@@ -196,6 +196,12 @@ var target: Unit = null
 var squad: Squad = null
 ## Номер слота в строю отряда (закреплён за бойцом); -1 — юнит вне отряда.
 var slot_index: int = -1
+## Ограничение скорости отрядом (runtime, не @export): INF — без ограничения.
+## Ставит `Squad` при приказе (темп по самому медленному), сбрасывает при снятии приказа.
+var speed_cap: float = INF
+## S3: последний путь закончился не прибытием, а пропуском точки антизастреванием.
+## Нужен сторожу отряда, чтобы отличить «дошли» от «сдались» (runtime, не @export).
+var last_order_skipped: bool = false
 
 var _dead: bool = false
 var _profile: UnitProfile = null
@@ -399,6 +405,8 @@ func clear_orders() -> void:
 	_order_markers.clear()
 	_path_index = 0
 	_stuck_strikes = 0
+	speed_cap = INF
+	last_order_skipped = false
 	velocity = Vector3.ZERO
 	EventBus.orders_changed.emit(self)
 
@@ -438,6 +446,7 @@ func _rebuild_path() -> void:
 	_path.clear()
 	_order_markers.clear()
 	_path_index = 0
+	last_order_skipped = false
 	if _orders.is_empty():
 		return
 	var world: World3D = get_world_3d()
@@ -458,7 +467,7 @@ func _rebuild_path() -> void:
 
 
 ## Шаг по маршруту: снимаем пройденные приказы, в конце пути останавливаемся.
-func _advance_path_point() -> void:
+func _advance_path_point(skipped: bool = false) -> void:
 	_path_index += 1
 	var orders_changed: bool = false
 	while not _order_markers.is_empty() and _path_index > _order_markers[0]:
@@ -466,17 +475,19 @@ func _advance_path_point() -> void:
 		_order_markers.remove_at(0)
 		orders_changed = true
 	if _path_index >= _path.size():
-		_finish_path()
+		_finish_path(skipped)
 		return
 	if orders_changed:
 		EventBus.orders_changed.emit(self)
 
 
-func _finish_path() -> void:
+func _finish_path(skipped: bool = false) -> void:
 	_path.clear()
 	_order_markers.clear()
 	_path_index = 0
 	_stuck_strikes = 0
+	speed_cap = INF
+	last_order_skipped = skipped
 	velocity = Vector3.ZERO
 	if not _orders.is_empty():
 		_orders.clear()
@@ -500,7 +511,7 @@ func _track_progress(delta: float) -> void:
 		return
 	_stuck_strikes += 1
 	if _stuck_strikes == 1:
-		_advance_path_point()
+		_advance_path_point(true)
 	elif _stuck_strikes == 2:
 		_rebuild_path()
 	else:
@@ -585,13 +596,20 @@ func get_penetration() -> float:
 	return maxf(_weapon.penetration, 0.0)
 
 
-## Текущая скорость движения с учётом подавления.
+## Текущая скорость движения с учётом подавления и ограничения темпа отряда.
 func get_current_move_speed() -> float:
-	return (
+	var current_speed: float = (
 		move_speed
 		* SuppressionSystem.speed_factor(suppression)
 		* clampf(mobility, 0.0, 1.0)
 	)
+	return minf(current_speed, speed_cap)
+
+
+## Скорость для темпа отряда: `move_speed` с учётом обездвиживания, но без
+## подавления. Иначе один подавленный боец застопорил бы весь отряд.
+func get_pace_speed() -> float:
+	return move_speed * clampf(mobility, 0.0, 1.0)
 
 
 func add_suppression(amount: float) -> void:
