@@ -1,0 +1,80 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://entities/cover_source.gd" id="1_source"]
+
+[sub_resource type="StandardMaterial3D" id="MatPlanks"]
+albedo_color = Color(0.31, 0.26, 0.21, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="MatRoof"]
+albedo_color = Color(0.24, 0.21, 0.19, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="MatWoodDark"]
+albedo_color = Color(0.18, 0.14, 0.11, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="MatGlass"]
+albedo_color = Color(0.1, 0.11, 0.12, 1)
+metallic = 0.25
+roughness = 0.45
+
+[sub_resource type="BoxMesh" id="MeshWalls"]
+material = SubResource("MatPlanks")
+size = Vector3(12, 4, 8)
+
+[sub_resource type="PrismMesh" id="MeshRoof"]
+material = SubResource("MatRoof")
+size = Vector3(9, 3, 13)
+
+[sub_resource type="BoxMesh" id="MeshDoor"]
+material = SubResource("MatWoodDark")
+size = Vector3(3.4, 3.2, 0.2)
+
+[sub_resource type="BoxMesh" id="MeshWindow"]
+material = SubResource("MatGlass")
+size = Vector3(0.9, 0.9, 0.16)
+
+[sub_resource type="BoxShape3D" id="ShapeBarn"]
+size = Vector3(12, 7, 8)
+
+[node name="WW1Barn" type="StaticBody3D" groups=["navmesh_source"]]
+collision_layer = 8
+collision_mask = 0
+
+[node name="Walls" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("MeshWalls")
+
+[node name="Roof" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 5.5, 0)
+mesh = SubResource("MeshRoof")
+
+[node name="Door" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -4.05)
+mesh = SubResource("MeshDoor")
+
+[node name="WindowFrontLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.0, 2.4, -4.04)
+mesh = SubResource("MeshWindow")
+
+[node name="WindowLoft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, -4.04)
+mesh = SubResource("MeshWindow")
+
+[node name="WindowBackLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.0, 2.4, 4.04)
+mesh = SubResource("MeshWindow")
+
+[node name="WindowBackRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.0, 2.4, 4.04)
+mesh = SubResource("MeshWindow")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, 0)
+shape = SubResource("ShapeBarn")
+
+[node name="CoverSource" type="Node3D" parent="."]
+script = ExtResource("1_source")
+quality = 0.6
+sector_yaw_degrees = 360.0

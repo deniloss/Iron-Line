@@ -51,6 +51,13 @@ static func low_ray(world: World3D, body_point: Vector3, eye_point: Vector3) -> 
 	var layer: int = 0
 	if collider is CollisionObject3D:
 		layer = (collider as CollisionObject3D).collision_layer
+	else:
+		# Коллайдер рельефа Terrain3D — внутреннее тело PhysicsServer, узла сцены
+		# у него нет: в попадании лежит сам узел Terrain3D, а он не CollisionObject3D.
+		# Слой читаем прямо у физического тела, иначе укрытие от рельефа всегда 0.
+		var body: RID = hit.get("rid", RID())
+		if body.is_valid():
+			layer = PhysicsServer3D.body_get_collision_layer(body)
 	return {"quality": quality_from_layer(layer), "collider": collider}
 
 

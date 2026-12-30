@@ -1,0 +1,554 @@
+[gd_scene format=3 uid="uid://mtkcf4x8nrxa"]
+
+[ext_resource type="Script" uid="uid://y6o1v1bqlbs5" path="res://scenes/arenas/ww1_map.gd" id="1_map"]
+[ext_resource type="Script" uid="uid://0my27ubi448e" path="res://systems/navigation_baker.gd" id="2_nav"]
+[ext_resource type="Script" uid="uid://dg0wixifmtbfq" path="res://systems/camera_rig.gd" id="3_rig"]
+[ext_resource type="Script" uid="uid://c7e1yom26duxr" path="res://entities/cover_point_node.gd" id="4_cover"]
+[ext_resource type="PackedScene" path="res://scenes/props/WW1Farmhouse.tscn" id="5_farm"]
+[ext_resource type="PackedScene" path="res://scenes/props/WW1Barn.tscn" id="6_barn"]
+[ext_resource type="ArrayMesh" path="res://generated/ww1_wire.res" id="8_wire"]
+[ext_resource type="Terrain3DAssets" path="res://generated/ww1_terrain_assets.tres" id="9_assets"]
+[ext_resource type="ArrayMesh" path="res://generated/ww1_sandbags.res" id="10_bags"]
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 1
+background_color = Color(0.075, 0.083, 0.078, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.56, 0.5, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.42, 0.43, 0.36, 1)
+fog_light_energy = 0.8
+fog_sun_scatter = 0.25
+fog_density = 0.0025
+fog_sky_affect = 0.45
+
+[sub_resource type="Terrain3DMaterial" id="TerrainMat"]
+_shader_parameters = {
+&"bias_distance": null,
+&"blend_sharpness": null,
+&"depth_blur": null,
+&"distant_normal_scale": null,
+&"flat_terrain_normals": null,
+&"general_uniforms": null,
+&"ground_level": null,
+&"mipmap_bias": null,
+&"mipmaps": null,
+&"private": null,
+&"region_blend": null
+}
+
+[sub_resource type="StandardMaterial3D" id="MatWire"]
+albedo_color = Color(0.16, 0.15, 0.14, 1)
+metallic = 0.4
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="MatSandbag"]
+albedo_color = Color(0.45, 0.4, 0.31, 1)
+
+[sub_resource type="NavigationMesh" id="NavMesh"]
+geometry_parsed_geometry_type = 1
+geometry_source_geometry_mode = 1
+geometry_source_group_name = &"navmesh_source"
+cell_size = 0.5
+agent_radius = 1.0
+
+[node name="WW1Map" type="Node3D" unique_id=50944935]
+script = ExtResource("1_map")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1494354237]
+environment = SubResource("Env")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1063784881]
+transform = Transform3D(-0.469472, 0, 0.882948, 0.387059, 0.898794, 0.205803, -0.793588, 0.438371, -0.421958, 128, 60, 128)
+light_color = Color(1, 0.86, 0.7, 1)
+light_energy = 1.05
+shadow_enabled = true
+directional_shadow_max_distance = 320.0
+
+[node name="Terrain3D" type="Terrain3D" parent="." unique_id=490284739]
+debug_level = 2
+data_directory = "res://terrain_data_ww1/"
+material = SubResource("TerrainMat")
+assets = ExtResource("9_assets")
+collision_mode = 3
+collision_mask = 0
+displacement_sharpness = 0.5
+top_level = true
+metadata/_edit_lock_ = true
+
+[node name="FieldWorks" type="Node3D" parent="." unique_id=1309040856]
+
+[node name="BarbedWire" type="MeshInstance3D" parent="FieldWorks" unique_id=2067128585]
+cast_shadow = 0
+mesh = ExtResource("8_wire")
+surface_material_override/0 = SubResource("MatWire")
+
+[node name="Sandbags" type="MeshInstance3D" parent="FieldWorks" unique_id=1548897099]
+mesh = ExtResource("10_bags")
+surface_material_override/0 = SubResource("MatSandbag")
+
+[node name="Village" type="Node3D" parent="." unique_id=1486845857]
+
+[node name="PlayerFarmhouse0" parent="Village" unique_id=1519884831 instance=ExtResource("5_farm")]
+transform = Transform3D(0.990268, 0, -0.139173, 0, 1, 0, 0.139173, 0, 0.990268, 46, 0.223245, 18)
+
+[node name="PlayerFarmhouse1" parent="Village" unique_id=1571539252 instance=ExtResource("5_farm")]
+transform = Transform3D(-0.882948, 0, -0.469472, 0, 1, 0, 0.469472, 0, -0.882948, 74, 1.24849, 14)
+
+[node name="PlayerBarn" parent="Village" unique_id=1996727930 instance=ExtResource("6_barn")]
+transform = Transform3D(0.913545, 0, -0.406737, 0, 1, 0, 0.406737, 0, 0.913545, 58, 0.258872, 28)
+
+[node name="EnemyFarmhouse0" parent="Village" unique_id=1211850386 instance=ExtResource("5_farm")]
+transform = Transform3D(-0.990268, 0, 0.139173, 0, 1, 0, -0.139173, 0, -0.990268, 188, -0.454415, 240)
+
+[node name="EnemyBarn" parent="Village" unique_id=1572137795 instance=ExtResource("6_barn")]
+transform = Transform3D(-0.087156, 0, 0.996195, 0, 1, 0, -0.996195, 0, -0.087156, 208, -0.656633, 232)
+
+[node name="EnemyFarmhouse1" parent="Village" unique_id=202712706 instance=ExtResource("5_farm")]
+transform = Transform3D(-0.104529, 0, -0.994522, 0, 1, 0, 0.994522, 0, -0.104529, 168, -0.118552, 232)
+
+[node name="CoverPoints" type="Node3D" parent="." unique_id=797766283]
+
+[node name="PlayerFront" type="Node3D" parent="CoverPoints" unique_id=1214194398]
+
+[node name="Cover00" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=968821358]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0.031602, 73.44461)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover01" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=1366999723]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 0.37911, 74.46056)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover02" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=1155911446]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0.045931, 74.95986)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover03" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=84910562]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, -0.009586, 74.88467)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover04" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=209824362]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 0.360159, 74.24368)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover05" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=1718266830]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 0.189122, 73.11117)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover06" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=1945143406]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, -0.195921, 71.618286)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover07" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=1009086305]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83, -0.245711, 69.937965)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover08" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=50645376]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 92, -0.416653, 68.264824)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover09" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=966148584]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 101, -0.397222, 66.79267)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover10" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=1580228053]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, -0.337423, 65.69202)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover11" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=1216045746]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 119, 0.032491, 65.09035)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover12" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=1953457008]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 128, 0.161462, 65.05736)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover13" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=1359782915]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 137, 0.161944, 65.59686)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover14" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=1269746429]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 146, 0.124388, 66.64638)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover15" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=1982959254]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 155, 0.046305, 68.084335)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover16" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=1614850286]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 164, 0.195739, 69.74419)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover17" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=1080135143]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 173, 0.465432, 71.43366)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover18" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=1033745011]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 182, 0.101558, 72.957085)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover19" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=1963915759]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 191, -0.052227, 74.13799)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover20" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=640439444]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, -0.000355, 74.8396)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover21" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=235736644]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 209, -0.044846, 74.980644)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover22" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=394455908]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 218, -0.151042, 74.54479)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover23" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=947851741]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 227, -0.176961, 73.58252)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="Cover24" type="Node3D" parent="CoverPoints/PlayerFront" unique_id=1788589678]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 236, 0.046547, 72.20529)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+normal_yaw_degrees = 180.0
+
+[node name="EnemyFront" type="Node3D" parent="CoverPoints" unique_id=1706701845]
+
+[node name="Cover00" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=1891607351]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, -1.26913, 187.862)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover01" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=1982770470]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, -1.714315, 186.1979)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover02" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=1214951322]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, -1.997639, 184.51091)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover03" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=793627226]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, -2.002749, 182.99638)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover04" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=210739624]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, -1.577834, 181.82976)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover05" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=553978460]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, -1.540073, 181.14616)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover06" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=807129442]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, -1.77644, 181.02478)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover07" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=851595501]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83, -1.534804, 181.47968)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover08" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=754224371]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 92, -1.332632, 182.45816)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover09" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=424141732]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 101, -1.247007, 183.84688)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover10" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=1446589196]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, -0.833102, 185.48499)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover11" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=896562371]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 119, -1.014669, 187.18275)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover12" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=1976204611]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 128, -0.609203, 188.74353)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover13" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=777361938]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 137, -0.241273, 189.98651)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover14" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=1240128646]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 146, 0.032944, 190.76776)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover15" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=679922580]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 155, 0.039345, 190.99675)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover16" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=1118888757]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 164, -0.64658, 190.64699)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover17" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=1254842221]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 173, -1.52693, 189.75897)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover18" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=986347178]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 182, -2.097812, 188.43555)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover19" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=1568240509]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 191, -2.171232, 186.83003)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover20" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=571077985]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, -1.982037, 185.12837)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover21" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=2108374457]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 209, -1.689631, 183.52766)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover22" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=1139637811]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 218, -1.248952, 182.21333)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover23" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=1422450374]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 227, -1.1839, 181.3376)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="Cover24" type="Node3D" parent="CoverPoints/EnemyFront" unique_id=1490790994]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 236, -1.593039, 181.0019)
+script = ExtResource("4_cover")
+kind = 2
+quality = 0.7
+capacity = 4
+radius = 4.5
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=2034008171]
+navigation_mesh = SubResource("NavMesh")
+script = ExtResource("2_nav")
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=823266617]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 128, 0, 130)
+script = ExtResource("3_rig")
+zoom_distance_max = 160.0
+zoom_distance = 85.0
+pitch_degrees = 50.0
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=1928590833]

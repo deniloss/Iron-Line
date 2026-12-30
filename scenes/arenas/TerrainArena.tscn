@@ -649,10 +649,12 @@ collision_layer = 8
 collision_mask = 0
 
 [node name="Mesh" type="MeshInstance3D" parent="CoverWall0" unique_id=1542071056]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.08911133)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_nennr")
 
 [node name="Collision" type="CollisionShape3D" parent="CoverWall0" unique_id=958414421]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.08911133)
 shape = SubResource("BoxShape3D_rnnxv")
 
 [node name="CoverPoint0" type="Node3D" parent="." unique_id=479309058]

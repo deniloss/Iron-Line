@@ -73,6 +73,13 @@
 | `scenes/arenas/CombatArena.tscn`, `scenes/arenas/combat_arena.gd` | Прежняя боевая песочница M2–M3: поле 120×120, укрытия, трассеры, HUD; сохранена для проверок M2 |
 | `scenes/arenas/TerrainArena.tscn`, `scenes/arenas/terrain_arena.gd` | M8.5: арена на карте владельца — инстансит `demo_map.tscn` (Terrain3D + 4 здания); **статические узлы .tscn** (видны во вьюпорте): 32 юнита, 8 Squad (4 отряда на сторону), 2 стенки с `CoverPointNode`, TrenchLayer, HUD, контроллеры; код только связывает контроллеры и строит производную физику — зданиям коллизия слоя 4 + `CoverSource(0.8)`, сетка высот навмеша; `F6`, главная сцена пока не она |
 | `systems/trench_layer.gd` | M8: `TrenchLayer` — `CoverPoint` окопа (на 0.35), 2 MultiMeshInstance3D (бруствер + земля), сохранение после ухода, лимит 40, нормаль к ближайшему врагу |
+| `scenes/arenas/WW1Map.tscn`, `scenes/arenas/ww1_map.gd` | Карта «WW1 Trench» 256×256 м: Terrain3D (окопы с бруствером 0.6 м, 90 воронок, гребень в ничейной земле), 4 полосы проволоки, 1464 мешка бруствера (2 слитые сетки = 2 draw calls), 6 домов, 50 `CoverPointNode`; навмеш по сетке высот (2761 полигон); статические узлы `.tscn`, код только сетка высот навмеша |
+| `scenes/props/WW1Farmhouse.tscn`, `scenes/props/WW1Barn.tscn` | Дома карты (примитивы): слой `cover_hard` (4), группа `navmesh_source`, `CoverSource` (0.8 / 0.6) |
+| `tools/ww1_map_generator.gd`, `tools/generate_ww1_map.gd` | Детерминированный генератор карты: рельеф (noise + окопы + воронки + площадки), слитые сетки проволоки и мешков, ассеты рельефа, запись `WW1Map.tscn` |
+| `terrain_data_ww1/`, `generated/` | Данные рельефа карты (регион 256×256, шаг 1 м) и сгенерированные ассеты (`ww1_wire.res`, `ww1_sandbags.res`, `ww1_terrain_assets.tres`) |
+| `assets/generated/ww1_ground_mud.png` | Тайл-текстура земли карты (албедо рельефа Terrain3D) |
+| `tests/ww1_map_test_runner.tscn` (+`.gd`) | Проверки карты «WW1 Trench»: окоп-укрытие настоящими лучами, проволока и мешки, дома, навмеш и пути — 61 |
+| `docs/reports/2026-12-30-ww1-karta.md` | Отчёт: генерация карты, правки `TerrainProbe`/`CoverSystem`, допущения и непроверенное |
 | `scenes/arenas/TestArena.tscn`, `scenes/arenas/test_arena.gd` | Песочница M1: три учебных юнита, навигация, маршрут, HUD |
 | `scenes/arenas/SquadArena.tscn`, `scenes/arenas/squad_arena.gd` | Сцена M6: поле 120×120, 6 отрядов и 18 юнитов на сторону в `.tscn`, отрядное управление, состав по ролям |
 | `tests/test_runner.tscn`, `tests/test_runner.gd` | Headless-проверки M0 |
@@ -99,5 +106,6 @@
 | `docs/reports/2026-12-29-m6-otryady.md` | Отчёт M6: отряды S1–S3, роли, тесты, отступления |
 | `docs/reports/2026-12-30-m7-chitaemost.md` | Отчёт M7: трассеры с уроном по прилёту, иконки, единый HUD, тесты |
 
-Папки `data/` и `simulation/` заведены в M2, `perf/` — в M5, `data/squads/` — в M6.
+Папки `data/` и `simulation/` заведены в M2, `perf/` — в M5, `data/squads/` — в M6,
+`tools/`, `generated/`, `terrain_data_ww1/`, `scenes/props/` — карта «WW1 Trench» (2026-12-30).
 Слои физики и автозагрузки заданы в `project.godot`.

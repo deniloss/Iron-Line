@@ -56,7 +56,10 @@ static func build_nav_mesh(area: AABB, step: float = 2.0) -> ArrayMesh:
 			var x: float = area.position.x + float(ix) * area.size.x / float(x_count - 1)
 			var z: float = area.position.z + float(iz) * area.size.z / float(z_count - 1)
 			var probe: Vector3 = Vector3(x, area.position.y, z)
-			vertices[iz * x_count + ix] = Vector3(x, height_at(probe), z)
+			var sampled: float = height_at(probe)
+			# За границей региона `get_height` возвращает NaN: одна такая точка
+			# ломает всю сетку (NaN разносится по AABB и печь навмеша даёт 0 полигонов).
+			vertices[iz * x_count + ix] = Vector3(x, 0.0 if is_nan(sampled) else sampled, z)
 	if vertices.is_empty():
 		return null
 	var indices: PackedInt32Array = PackedInt32Array()

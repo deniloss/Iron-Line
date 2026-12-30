@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[sub_resource type="BoxMesh" id="BoxMesh_ikko1"]
+
+[sub_resource type="MultiMesh" id="MultiMesh_ex14t"]
+transform_format = 1
+instance_count = 2
+mesh = SubResource("BoxMesh_ikko1")
+
+[node name="Probe" type="Node3D" unique_id=1473225745]
+
+[node name="Wire" type="MultiMeshInstance3D" parent="." unique_id=2074631287]
+multimesh = SubResource("MultiMesh_ex14t")
