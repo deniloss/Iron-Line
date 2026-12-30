@@ -31,6 +31,12 @@ extends Resource
 ## Сколько комплектов лечения у медика на старте боя. 0 — юнит не медик.
 @export_range(0, 20, 1) var medic_charges: int = 0
 
+@export_group("Окапывание (M8)")
+## Есть ли лопата: пехота с лопатой роет окоп, простояв без приказа IDLE_BEFORE_DIG.
+@export var has_shovel: bool = false
+## Скорость окапывания: 1.0 — полный окоп за 25 с; 0 — не копает.
+@export_range(0.0, 4.0, 0.05) var entrench_rate: float = 1.0
+
 @export_group("Сектор обстрела")
 ## Скорость доводки на цель, град/с. 0 — без доводки.
 @export var turn_speed_degrees: float = 0.0

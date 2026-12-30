@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="SquadProfile" format=3]
+[gd_resource type="Resource" script_class="SquadProfile" format=3 uid="uid://m2asm178op3j"]
 
-[ext_resource type="Script" path="res://data/unit_profile.gd" id="1_506p4"]
+[ext_resource type="Script" uid="uid://mmm3chcrvqmb" path="res://data/unit_profile.gd" id="1_506p4"]
 [ext_resource type="Resource" path="res://data/units/field_gun.tres" id="2_rsx1s"]
-[ext_resource type="Script" path="res://systems/squad_profile.gd" id="3_af2j1"]
+[ext_resource type="Script" uid="uid://dnhr3mai0i7ip" path="res://systems/squad_profile.gd" id="3_af2j1"]
 
 [resource]
 resource_name = "Полевая пушка"

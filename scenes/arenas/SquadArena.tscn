@@ -16,9 +16,10 @@
 [ext_resource type="Resource" path="res://data/squads/assault_squad.tres" id="14_nk00w"]
 [ext_resource type="Resource" path="res://data/squads/rifle_squad.tres" id="15_po7dh"]
 [ext_resource type="Resource" path="res://data/squads/mg_squad.tres" id="16_hvebj"]
-[ext_resource type="Resource" path="res://data/squads/light_tank_squad.tres" id="17_wivt3"]
-[ext_resource type="Resource" path="res://data/squads/field_gun_squad.tres" id="18_x4mol"]
+[ext_resource type="Resource" uid="uid://cfer0g5h8r77h" path="res://data/squads/light_tank_squad.tres" id="17_wivt3"]
+[ext_resource type="Resource" uid="uid://m2asm178op3j" path="res://data/squads/field_gun_squad.tres" id="18_x4mol"]
 [ext_resource type="PackedScene" path="res://scenes/entities/Unit.tscn" id="19_4p3vw"]
+[ext_resource type="Resource" path="res://data/squads/light_tank_squad.tres" id="20_hx86e"]
 [ext_resource type="Resource" path="res://data/units/grenadier.tres" id="21_tt3fe"]
 [ext_resource type="Resource" uid="uid://pb2nlk37gv77" path="res://data/units/rifleman.tres" id="22_rfb7w"]
 [ext_resource type="Resource" uid="uid://4ibj71kat6jv" path="res://data/units/mg_team.tres" id="23_ncfui"]
@@ -177,6 +178,14 @@ profile = ExtResource("17_wivt3")
 display_name = "Лёгкий танк"
 spacing = 4.0
 member_paths = Array[NodePath]([NodePath("../../PlayerTank")])
+
+[node name="PlayerTankSquad_2" type="Node" parent="PlayerForces/Squads" unique_id=403990368 groups=["squads"]]
+script = ExtResource("13_rkelq")
+profile = ExtResource("20_hx86e")
+display_name = "Лёгкий танк 2"
+spacing = 1.8
+member_paths = Array[NodePath]([NodePath("../../Tank")])
+metadata/_custom_type_script = "uid://bugyqqkwje0jq"
 
 [node name="PlayerGunSquad" type="Node" parent="PlayerForces/Squads" unique_id=105325849 groups=["squads"]]
 script = ExtResource("13_rkelq")
@@ -431,9 +440,50 @@ fire_arc_degrees = 360.0
 
 [node name="PlayerTank" parent="PlayerForces" unique_id=1440275811 instance=ExtResource("34_tank")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 26.5)
+max_health = 400.0
+move_speed = 2.4
+sight_range = 22.0
+weapon_damage = 80.0
+weapon_range = 24.0
+weapon_interval = 2.5
+weapon_hit_chance = 0.55
+weapon_suppression = 20.0
+weapon_penetration = 70.0
+front_armor = 80.0
+side_armor = 35.0
+rear_armor = 20.0
+tracks_armor = 15.0
+fire_arc_degrees = 360.0
 
 [node name="PlayerFieldGun" parent="PlayerForces" unique_id=1440275812 instance=ExtResource("35_gun")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 26.5)
+max_health = 80.0
+sight_range = 28.0
+weapon_damage = 140.0
+weapon_range = 28.0
+weapon_interval = 3.0
+weapon_hit_chance = 0.85
+weapon_suppression = 15.0
+weapon_penetration = 100.0
+turn_speed_degrees = 30.0
+fire_arc_degrees = 120.0
+
+[node name="Tank" parent="PlayerForces" unique_id=415704002 instance=ExtResource("34_tank")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.81882, -1.9073486e-06, 34.68522)
+max_health = 400.0
+move_speed = 2.4
+sight_range = 22.0
+weapon_damage = 80.0
+weapon_range = 24.0
+weapon_interval = 2.5
+weapon_hit_chance = 0.55
+weapon_suppression = 20.0
+weapon_penetration = 70.0
+front_armor = 80.0
+side_armor = 35.0
+rear_armor = 20.0
+tracks_armor = 15.0
+fire_arc_degrees = 360.0
 
 [node name="EnemyForces" type="Node3D" parent="." unique_id=1519007839]
 
@@ -734,7 +784,31 @@ fire_arc_degrees = 360.0
 [node name="EnemyTank" parent="EnemyForces" unique_id=1440275813 instance=ExtResource("34_tank")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 10, 0, -26.5)
 team = 1
+max_health = 400.0
+move_speed = 2.4
+sight_range = 22.0
+weapon_damage = 80.0
+weapon_range = 24.0
+weapon_interval = 2.5
+weapon_hit_chance = 0.55
+weapon_suppression = 20.0
+weapon_penetration = 70.0
+front_armor = 80.0
+side_armor = 35.0
+rear_armor = 20.0
+tracks_armor = 15.0
+fire_arc_degrees = 360.0
 
 [node name="EnemyFieldGun" parent="EnemyForces" unique_id=1440275814 instance=ExtResource("35_gun")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -10, 0, -26.5)
 team = 1
+max_health = 80.0
+sight_range = 28.0
+weapon_damage = 140.0
+weapon_range = 28.0
+weapon_interval = 3.0
+weapon_hit_chance = 0.85
+weapon_suppression = 15.0
+weapon_penetration = 100.0
+turn_speed_degrees = 30.0
+fire_arc_degrees = 120.0

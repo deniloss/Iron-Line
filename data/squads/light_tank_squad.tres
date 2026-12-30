@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="SquadProfile" format=3]
+[gd_resource type="Resource" script_class="SquadProfile" format=3 uid="uid://cfer0g5h8r77h"]
 
-[ext_resource type="Script" path="res://data/unit_profile.gd" id="1_3cvg4"]
+[ext_resource type="Script" uid="uid://mmm3chcrvqmb" path="res://data/unit_profile.gd" id="1_3cvg4"]
 [ext_resource type="Resource" path="res://data/units/tank.tres" id="2_ao0mn"]
-[ext_resource type="Script" path="res://systems/squad_profile.gd" id="3_uyvrk"]
+[ext_resource type="Script" uid="uid://dnhr3mai0i7ip" path="res://systems/squad_profile.gd" id="3_uyvrk"]
 
 [resource]
 resource_name = "Лёгкий танк"

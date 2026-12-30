@@ -182,3 +182,34 @@ godot --headless --path . res://tests/m7_icons_test_runner.tscn
 Ожидаемый результат: `M7 tracer tests: 79 checks, 0 failed`,
 `M7 HUD tests: 94 checks, 0 failed`, `M7 icons tests: 100 checks, 0 failed`, код выхода 0.
 Отчёт — `docs/reports/2026-12-30-m7-chitaemost.md`.
+
+## M8 — укрытия, «лежа», окапывание, мораль
+
+- **Укрытие** — «низкий луч» из тела цели в глаза стрелка: любая геометрия на слоях
+  terrain/cover_hard (рельеф, стены, здания) работает без разметки; авторские
+  `CoverPointNode` дают направленный сектор ±60° (фланг не режет). Защита 0.85 →
+  шанс попадания ×0.49, урон ×0.53, подавление ×0.58.
+- **«Лежа»** — пехота без укрытия под подавлением; медленнее, ниже силуэт; любой
+  приказ поднимает. **Окапывание** — пехота с лопатой (стрелок, штурмовик, ПТ):
+  25 с, окоп остаётся после ухода (лимит 40), `CoverPoint` появляется на 0.35.
+- **Мораль отряда** «держится / прижат / сломлен» — видна в карточке; прижат не
+  наступает (приказ отложен), сломлен отходит на 25 м.
+- **Играбельная сцена M8** — `scenes/arenas/TerrainArena.tscn` на карте владельца
+  `demo_map.tscn` (Terrain3D + 4 здания); зданиям в рантайме добавляются коллизия
+  слоя 4 и `CoverSource(0.8)`. Откройте сцену и нажмите **F6** (F5 — пока главная
+  `FrontlineArena.tscn`). Чек-лист — `docs/M8_TERRAIN_COVER_SETUP.md`.
+
+Проверки M8:
+
+```bash
+godot --headless --path . res://tests/m8_cover_test_runner.tscn
+godot --headless --path . res://tests/m8_prone_test_runner.tscn
+godot --headless --path . res://tests/m8_entrench_test_runner.tscn
+godot --headless --path . res://tests/m8_morale_test_runner.tscn
+godot --headless --path . res://tests/m8_terrain_test_runner.tscn
+```
+
+Ожидаемый результат: `M8 cover tests: 37 checks, 0 failed`,
+`M8 prone tests: 22 checks, 0 failed`, `M8 entrench tests: 28 checks, 0 failed`,
+`M8 morale tests: 32 checks, 0 failed`, `M8 terrain tests: 47 checks, 0 failed`.
+Отчёт — `docs/reports/2026-12-30-m8-ukrytiya.md`.

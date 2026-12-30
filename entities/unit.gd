@@ -29,6 +29,9 @@ const DEFAULT_SIGHT_RANGE: float = 18.0
 const SIGHT_RING_TUBE: float = 0.045
 ## Порог «точка пути пройдена» для промежуточных точек маршрута.
 const PATH_POINT_RADIUS: float = 0.25
+## M8.5: гравитация и прилипание к полу на Terrain3D (на плоских аренах не действуют).
+const GRAVITY: float = 9.8
+const FLOOR_SNAP: float = 0.4
 ## Проверка застревания: как часто смотрим прогресс и сколько метров считаем движением.
 const STUCK_CHECK_INTERVAL: float = 0.7
 const STUCK_MIN_PROGRESS: float = 0.08
@@ -233,6 +236,17 @@ var _flying_targets: Array[Unit] = []
 var _flying_times: PackedFloat32Array = PackedFloat32Array()
 var _flying_hits: PackedByteArray = PackedByteArray()
 var _flying_points: PackedVector3Array = PackedVector3Array()
+## M8: защита укрытия, зафиксированная в момент выстрела (0..MAX_PROTECTION).
+var _flying_cover: PackedFloat32Array = PackedFloat32Array()
+
+## M8: «лежа» — пехота без свободного укрытия под подавлением.
+var is_prone: bool = false
+## M8: прогресс окапывания 0..1 (HUD и TrenchLayer).
+var entrench_progress: float = 0.0
+var _prone_timer: float = 0.0
+var _prone_scan_timer: float = 0.0
+var _entrench_idle: float = 0.0
+var _entrench_tick_timer: float = 0.0
 
 
 func _sync_profile_references() -> void:
@@ -314,6 +328,8 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	floor_max_angle = deg_to_rad(45.0)
+	floor_snap_length = FLOOR_SNAP
 	add_to_group(GROUP_UNITS)
 	UnitIndex.invalidate()
 	_apply_layers()
@@ -364,13 +380,23 @@ func _physics_process(delta: float) -> void:
 	_tick_movement(delta)
 	_tick_satchel(delta)
 	_tick_combat(delta)
+	_tick_prone(delta)
+	_tick_entrench(delta)
 
 
 ## Движение по собственному маршруту: юнит идёт по точкам `_path`, которые уже
 ## отжаты от стен и скруглены, поэтому линия маршрута совпадает с реальным путём.
 func _tick_movement(delta: float) -> void:
+	# M8.5: на Terrain3D юнит следует за высотой. На плоских аренах (террейн не
+	# задан) поведение прежнее — velocity.y = 0, ни одного лишнего move_and_slide.
+	var on_terrain: bool = TerrainProbe.has_terrain()
+	var vertical: float = 0.0
+	if on_terrain:
+		vertical = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	if _path.is_empty() or _orders.is_empty():
-		velocity = Vector3.ZERO
+		velocity = Vector3(0.0, vertical, 0.0)
+		if on_terrain and (not is_on_floor() or active_vertical(vertical)):
+			move_and_slide()
 		return
 
 	var target: Vector3 = _path[_path_index]
@@ -388,11 +414,17 @@ func _tick_movement(delta: float) -> void:
 
 	var current_speed: float = get_current_move_speed()
 	if current_speed <= 0.0 or to_target.length() < 0.001:
-		velocity = Vector3.ZERO
+		velocity = Vector3(0.0, vertical, 0.0)
+		if on_terrain and active_vertical(vertical):
+			move_and_slide()
 		return
-	velocity = to_target.normalized() * current_speed
+	velocity = to_target.normalized() * current_speed + Vector3.UP * vertical
 	move_and_slide()
 	_track_progress(delta)
+
+
+func active_vertical(vertical: float) -> bool:
+	return absf(vertical) > 0.001
 
 
 ## Приказ движения. `queue = true` добавляет точку в очередь, иначе заменяет её.
@@ -400,6 +432,8 @@ func _tick_movement(delta: float) -> void:
 func order_move(point: Vector3, queue: bool = false) -> void:
 	if _dead:
 		return
+	# M8: приказ игрока важнее авто-состояния — боец встаёт сразу.
+	set_prone(false)
 	if queue:
 		_orders.append(point)
 	else:
@@ -561,6 +595,138 @@ func set_selected(value: bool) -> void:
 		_sight_ring.visible = value
 
 
+# --- M8: укрытие, «лежа», окапывание ---------------------------------------
+
+
+## Защита этого юнита от огня `shooter`: max() автоматического «низкого луча»
+## (геометрия terrain|cover_hard, уточнённая CoverSource) и авторских CoverPoint.
+func get_cover_protection(shooter: Unit) -> float:
+	if _dead or shooter == null or not is_instance_valid(shooter):
+		return 0.0
+	var from_points: float = CoverIndex.best_protection(global_position, shooter.global_position)
+	var low_quality: float = 0.0
+	if from_points < CoverSystem.MAX_PROTECTION:
+		var direction: Vector3 = shooter.global_position - global_position
+		direction.y = 0.0
+		if direction.length_squared() < 0.0001:
+			direction = Vector3.FORWARD
+		direction = direction.normalized()
+		var body_point: Vector3 = (
+			global_position
+			+ Vector3.UP * CoverSystem.LOW_RAY_HEIGHT
+			+ direction * CoverSystem.LOW_RAY_OFFSET
+		)
+		var low: Dictionary = CoverSystem.low_ray(
+			get_world_3d(), body_point, shooter.get_eye_position()
+		)
+		low_quality = float(low.get("quality", 0.0))
+		if low_quality > 0.0:
+			var collider: Object = low.get("collider") as Object
+			low_quality = CoverSource.quality_of(collider, low_quality, shooter.global_position)
+	return clampf(maxf(low_quality, from_points), 0.0, CoverSystem.MAX_PROTECTION)
+
+
+func get_prone_hit_factor() -> float:
+	return ProneState.HIT_FACTOR if is_prone else 1.0
+
+
+func get_prone_damage_factor() -> float:
+	return ProneState.DAMAGE_FACTOR if is_prone else 1.0
+
+
+func get_prone_suppression_factor() -> float:
+	return ProneState.SUPPRESSION_FACTOR if is_prone else 1.0
+
+
+func get_prone_speed_factor() -> float:
+	return ProneState.SPEED_FACTOR if is_prone else 1.0
+
+
+## Лечь/встать. Приказ движения поднимает бойца сразу (см. order_move).
+func set_prone(value: bool) -> void:
+	if is_armored() or _dead:
+		return
+	if is_prone == value:
+		return
+	is_prone = value
+	_prone_timer = 0.0
+	_prone_scan_timer = ProneState.SCAN_INTERVAL
+	_apply_prone_visual()
+
+
+## Визуал без скелета: поворачиваем капсулу Body, коллизия остаётся вертикальной.
+func _apply_prone_visual() -> void:
+	var body: MeshInstance3D = get_node_or_null(^"Body") as MeshInstance3D
+	if body == null:
+		return
+	if is_prone:
+		body.rotation.x = deg_to_rad(78.0)
+		body.position.y = 0.28
+	else:
+		body.rotation.x = 0.0
+		body.position.y = BODY_HEIGHT * 0.5
+
+
+func _tick_prone(delta: float) -> void:
+	if is_armored():
+		return
+	if is_prone:
+		_prone_timer += delta
+	_prone_scan_timer -= delta
+	if _prone_scan_timer > 0.0:
+		return
+	_prone_scan_timer = ProneState.SCAN_INTERVAL
+	var threat: Vector3 = _prone_threat_point()
+	var has_cover: bool = CoverIndex.has_free_cover(
+		global_position, ProneState.SEARCH_RADIUS, threat, self
+	)
+	if is_prone:
+		if not ProneState.should_stay(suppression, _prone_timer, has_cover):
+			set_prone(false)
+		return
+	if ProneState.should_enter(suppression, has_cover, not _orders.is_empty()):
+		set_prone(true)
+
+
+func _prone_threat_point() -> Vector3:
+	if target != null and is_instance_valid(target) and target.is_alive():
+		return target.global_position
+	return global_position + get_forward_direction() * 10.0
+
+
+## Окапывание: пехота с лопатой, без приказа, на склоне ≤ 15°. Прогресс идёт
+## в Unit, визуал и CoverPoint — TrenchLayer (сигнал `trench_progressed`).
+func _tick_entrench(delta: float) -> void:
+	if profile == null or not profile.has_shovel or is_armored():
+		return
+	if not _orders.is_empty() or not _path.is_empty():
+		_entrench_idle = 0.0
+		if entrench_progress > 0.0:
+			entrench_progress = 0.0
+		return
+	_entrench_idle += delta
+	if _entrench_idle < Entrenchment.IDLE_BEFORE_DIG:
+		return
+	var slope: float = TerrainProbe.slope_degrees_at(global_position)
+	if not Entrenchment.can_dig(slope):
+		return
+	if entrench_progress <= 0.0:
+		var layer: Node = get_tree().get_first_node_in_group(&"trench_layer")
+		if layer != null and layer.has_method("get_progress_near"):
+			entrench_progress = float(layer.call("get_progress_near", global_position, 1.5))
+	var rate: float = Entrenchment.rate_per_second(
+		profile.entrench_rate, slope, suppression
+	)
+	if rate <= 0.0:
+		return
+	var before: float = entrench_progress
+	entrench_progress = clampf(entrench_progress + rate * delta, 0.0, 1.0)
+	if floori(entrench_progress * 10.0) > floori(before * 10.0) or (
+		entrench_progress >= 1.0 and before < 1.0
+	):
+		EventBus.trench_progressed.emit(self, entrench_progress)
+
+
 # --- Бой и подавление (M2) -------------------------------------------------
 
 
@@ -569,8 +735,10 @@ func get_eye_position() -> Vector3:
 	return global_position + Vector3(0.0, EYE_HEIGHT, 0.0)
 
 
-## Точка, в которую целится противник.
+## Точка, в которую целится противник. Лежащий ниже (M8).
 func get_target_point() -> Vector3:
+	if is_prone:
+		return global_position + Vector3(0.0, ProneState.TARGET_HEIGHT, 0.0)
 	return global_position + Vector3(0.0, TARGET_HEIGHT, 0.0)
 
 
@@ -613,6 +781,7 @@ func get_current_move_speed() -> float:
 		* SuppressionSystem.speed_factor(suppression)
 		* clampf(mobility, 0.0, 1.0)
 	)
+	current_speed *= get_prone_speed_factor()
 	return minf(current_speed, speed_cap)
 
 
@@ -882,8 +1051,15 @@ func _flat_distance_to(other: Unit) -> float:
 func _fire_at(enemy: Unit) -> void:
 	_fire_cooldown = maxf(_weapon.shot_interval, 0.01)
 	shots_fired += 1
+	# M8: защита укрытия и «лежа» фиксируются в момент выстрела вместе с броском.
+	var cover: float = enemy.get_cover_protection(self)
+	var hit_chance: float = (
+		get_hit_chance()
+		* CoverSystem.hit_factor(cover)
+		* enemy.get_prone_hit_factor()
+	)
 	# Бросок попадания остаётся единственным и в момент выстрела — это источник истины.
-	var hit: bool = _rng.randf() < get_hit_chance()
+	var hit: bool = _rng.randf() < hit_chance
 	last_shot_hit = hit
 	var from_position: Vector3 = get_eye_position()
 	var aim: Vector3 = enemy.get_target_point()
@@ -896,15 +1072,19 @@ func _fire_at(enemy: Unit) -> void:
 	)
 	# Legacy-сигнал M2: те же 4 аргумента, что и раньше; `to` — снимок прицела.
 	EventBus.shot_fired.emit(self, enemy, from_position, aim)
-	_queue_flying_shot(enemy, flight_time, hit, impact)
+	_queue_flying_shot(enemy, flight_time, hit, impact, cover)
 
 
 ## Кладёт выстрел в очередь «летящих»: урон/подавление ждут прилёта.
-func _queue_flying_shot(victim: Unit, flight_time: float, hit: bool, point: Vector3) -> void:
+## `cover` — защита цели в момент выстрела (M8), летит вместе с пулей.
+func _queue_flying_shot(
+	victim: Unit, flight_time: float, hit: bool, point: Vector3, cover: float = 0.0
+) -> void:
 	_flying_targets.append(victim)
 	_flying_times.append(flight_time)
 	_flying_hits.append(1 if hit else 0)
 	_flying_points.append(point)
+	_flying_cover.append(clampf(cover, 0.0, CoverSystem.MAX_PROTECTION))
 
 
 ## Тик прилётов. Цель могла умереть/исчезнуть — тогда урон не применяется,
@@ -922,10 +1102,19 @@ func _tick_flying_shots(delta: float) -> void:
 		var point: Vector3 = _flying_points[index]
 		var damage: float = _weapon.damage if _weapon != null else 0.0
 		var suppression: float = _weapon.suppression if _weapon != null else 0.0
+		var cover: float = _flying_cover[index] if index < _flying_cover.size() else 0.0
 		_remove_flying_shot(index)
 		if is_instance_valid(victim) and victim.is_alive():
 			if hit:
+				damage *= (
+					CoverSystem.damage_factor(cover, victim.is_armored())
+					* victim.get_prone_damage_factor()
+				)
 				victim.take_damage(damage, self)
+			suppression *= (
+				CoverSystem.suppression_factor(cover)
+				* victim.get_prone_suppression_factor()
+			)
 			victim.add_suppression(suppression)
 		EventBus.shot_impacted.emit(
 			self, victim if is_instance_valid(victim) else null, point, hit
@@ -942,10 +1131,12 @@ func _remove_flying_shot(index: int) -> void:
 		_flying_times[index] = _flying_times[last]
 		_flying_hits[index] = _flying_hits[last]
 		_flying_points[index] = _flying_points[last]
+		_flying_cover[index] = _flying_cover[last]
 	_flying_targets.resize(last)
 	_flying_times.resize(last)
 	_flying_hits.resize(last)
 	_flying_points.resize(last)
+	_flying_cover.resize(last)
 
 
 func _reveal_health_bar() -> void:

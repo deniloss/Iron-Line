@@ -116,6 +116,18 @@ var _visibility_provider: SquadVisibility = null
 ## M7: кеш видимости для игрока; меняется только в `refresh_visibility`.
 var _visible_to_player: bool = true
 
+## M8: мораль отряда — «держится / прижат / сломлен» (MoraleSystem.State).
+signal morale_changed(state: MoraleSystem.State)
+const MORALE_TICK: float = 0.5
+## На сколько метров отходит сломленный отряд от ближайшего врага.
+const BROKEN_RETREAT_DISTANCE: float = 25.0
+
+var morale_state: MoraleSystem.State = MoraleSystem.State.HELD
+var _morale_timer: float = 0.0
+var _morale_recover_timer: float = 0.0
+var _has_pending_order: bool = false
+var _pending_order: Vector3 = Vector3.ZERO
+
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
@@ -146,6 +158,8 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	# M8: такт морали идёт ДО раннего выхода «приказов нет».
+	_tick_morale(delta)
 	if orders.is_empty():
 		return
 	_watchdog_timer -= delta
@@ -280,6 +294,27 @@ func get_orders() -> Array[Vector3]:
 func order_move(point: Vector3, queue: bool = false) -> void:
 	if Engine.is_editor_hint():
 		return
+	if not is_alive():
+		return
+	# M8: прижатый не наступает, сломленный может только отходить.
+	if morale_state != MoraleSystem.State.HELD:
+		if _is_retreat_order(point):
+			_has_pending_order = false
+			_issue_order_internal(point, queue)
+			return
+		if morale_state == MoraleSystem.State.PINNED:
+			_pending_order = point
+			_has_pending_order = true
+			EventBus.command_feedback.emit("Отряд прижат — не может наступать")
+		else:
+			EventBus.command_feedback.emit("Отряд сломлен — не может наступать")
+		return
+	_issue_order_internal(point, queue)
+
+
+func _issue_order_internal(point: Vector3, queue: bool = false) -> void:
+	if Engine.is_editor_hint():
+		return
 	_load_members_if_needed()
 	_bind_members()
 	if not is_alive():
@@ -297,6 +332,99 @@ func order_move(point: Vector3, queue: bool = false) -> void:
 	_stuck_time = 0.0
 	_last_progress_anchor = anchor
 	EventBus.squad_orders_changed.emit(self)
+
+
+# --- M8: мораль отряда ------------------------------------------------------
+
+
+## Такт морали (0.5 с): среднее подавление живых + потери → состояние с гистерезисом.
+func _tick_morale(delta: float) -> void:
+	_morale_timer -= delta
+	if _morale_timer > 0.0:
+		return
+	_morale_timer = MORALE_TICK
+	if not is_alive():
+		return
+	var alive: Array[Unit] = get_alive_members()
+	if alive.is_empty():
+		return
+	var total_suppression: float = 0.0
+	for unit: Unit in alive:
+		total_suppression += unit.suppression
+	var avg_suppression: float = total_suppression / float(alive.size())
+	if avg_suppression <= MoraleSystem.RECOVERY_SUPPRESSION:
+		_morale_recover_timer += MORALE_TICK
+	else:
+		_morale_recover_timer = 0.0
+	var loss_fraction: float = 0.0
+	if initial_count > 0:
+		loss_fraction = clampf(1.0 - float(alive_count) / float(initial_count), 0.0, 1.0)
+	var next_state: MoraleSystem.State = MoraleSystem.evaluate(
+		morale_state, avg_suppression, loss_fraction, _morale_recover_timer
+	)
+	if next_state == morale_state:
+		return
+	morale_state = next_state
+	_on_morale_changed_state()
+	morale_changed.emit(morale_state)
+
+
+func _on_morale_changed_state() -> void:
+	match morale_state:
+		MoraleSystem.State.PINNED:
+			if not orders.is_empty():
+				clear_orders()
+			EventBus.command_feedback.emit("Отряд прижат — не может наступать")
+		MoraleSystem.State.BROKEN:
+			_morale_recover_timer = 0.0
+			clear_orders()
+			_retreat_from_enemy()
+			EventBus.command_feedback.emit("Отряд сломлен — отходит")
+		MoraleSystem.State.HELD:
+			if _has_pending_order:
+				var point: Vector3 = _pending_order
+				_has_pending_order = false
+				_issue_order_internal(point, false)
+
+
+func _retreat_from_enemy() -> void:
+	var enemy: Unit = _nearest_enemy_to(anchor)
+	if enemy == null:
+		return
+	var away: Vector3 = anchor - enemy.global_position
+	away.y = 0.0
+	if away.length_squared() < 0.0001:
+		away = Vector3.FORWARD
+	var target: Vector3 = anchor + away.normalized() * BROKEN_RETREAT_DISTANCE
+	_issue_order_internal(target, false)
+
+
+func _is_retreat_order(point: Vector3) -> bool:
+	var enemy: Unit = _nearest_enemy_to(anchor)
+	if enemy == null:
+		return true
+	var here: Vector3 = anchor - enemy.global_position
+	here.y = 0.0
+	var there: Vector3 = point - enemy.global_position
+	there.y = 0.0
+	return there.length() > here.length() + 1.0
+
+
+func _nearest_enemy_to(point: Vector3) -> Unit:
+	var best: Unit = null
+	var best_distance: float = INF
+	for node: Node in get_tree().get_nodes_in_group(Unit.GROUP_UNITS):
+		var unit: Unit = node as Unit
+		if unit == null or not is_instance_valid(unit) or not unit.is_alive():
+			continue
+		if unit.team == team:
+			continue
+		var offset: Vector3 = unit.global_position - point
+		offset.y = 0.0
+		if offset.length() < best_distance:
+			best_distance = offset.length()
+			best = unit
+	return best
 
 
 ## Снять приказы отряда и всех живых бойцов.

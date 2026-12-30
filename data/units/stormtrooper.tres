@@ -13,3 +13,4 @@ move_speed = 4.2
 weapon = ExtResource("2_weapon")
 satchel = ExtResource("3_satchel")
 smoke = ExtResource("4_smoke")
+has_shovel = true

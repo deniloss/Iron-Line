@@ -245,10 +245,10 @@ func _check_squad_hud() -> void:
 		return
 	hud.refresh_now()
 	var status: String = hud.get_status_text()
-	_check("Свои: 18" in status, "SquadArena HUD: «Свои: 18»")
+	_check("Свои: 19" in status, "SquadArena HUD: «Свои: 19»")
 	_check("Противник: 18" in status, "SquadArena HUD: «Противник: 18»")
-	_check("Отряды: 6/6" in status, "SquadArena HUD: «Отряды: 6/6»")
-	_check("Бойцы: 18/18" in status, "SquadArena HUD: «Бойцы: 18/18»")
+	_check("Отряды: 7/7" in status, "SquadArena HUD: «Отряды: 7/7»")
+	_check("Бойцы: 19/19" in status, "SquadArena HUD: «Бойцы: 19/19»")
 
 	# Лента своих отрядов.
 	_check(hud.is_roster_visible(), "SquadArena: лента отрядов показана")
@@ -355,19 +355,19 @@ func _check_roster() -> void:
 	hud.refresh_now()
 	var rows: Array[String] = hud.get_roster_rows_text()
 	_check(_has_row(rows, "Штурмовое 3/4"), "Лента: потери обновили строку (3/4)")
-	_check("Бойцы: 17/18" in hud.get_status_text(), "Статус: сводка учитывает потерю (17/18)")
-	_check("Свои: 17" in hud.get_status_text(), "Статус: счётчик своих 17")
+	_check("Бойцы: 18/19" in hud.get_status_text(), "Статус: сводка учитывает потерю (18/19)")
+	_check("Свои: 18" in hud.get_status_text(), "Статус: счётчик своих 18")
 
 	# Гибель отряда: строка убирается, сводка считает 5/6.
 	for member: Unit in squad_a.get_alive_members():
 		member.take_damage(100000.0)
 	await get_tree().process_frame
 	hud.refresh_now()
-	_check(hud.get_roster_row_count() == 5, "Лента: погибший отряд убран (5 строк)")
+	_check(hud.get_roster_row_count() == 6, "Лента: погибший отряд убран (6 строк из 6 живых)")
 	rows = hud.get_roster_rows_text()
 	_check(not _has_row_prefix(rows, "Штурмовое"), "Лента: имени погибшего отряда нет")
-	_check("Отряды: 5/6" in hud.get_status_text(), "Статус: «Отряды: 5/6» после гибели")
-	_check("Бойцы: 14/18" in hud.get_status_text(), "Статус: «Бойцы: 14/18» после гибели")
+	_check("Отряды: 6/7" in hud.get_status_text(), "Статус: «Отряды: 6/7» после гибели")
+	_check("Бойцы: 15/19" in hud.get_status_text(), "Статус: «Бойцы: 15/19» после гибели")
 	_check(not hud.is_roster_row_selected(hud.get_roster_row_index(squad_a)), "Лента: у погибшего нет строки")
 	await _cleanup()
 

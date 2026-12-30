@@ -10,10 +10,13 @@
 [ext_resource type="Script" uid="uid://f8ba4q4uy0qm" path="res://systems/route_view.gd" id="8_route"]
 [ext_resource type="Script" uid="uid://cx2d4ie2l34wr" path="res://systems/order_controller.gd" id="9_orders"]
 [ext_resource type="Script" uid="uid://1mxj7akss86k" path="res://systems/tracer_view.gd" id="10_tracers"]
-[ext_resource type="Resource" uid="uid://d4ann7xsjug46" path="res://data/units/stormtrooper.tres" id="13_07ioh"]
 [ext_resource type="PackedScene" path="res://scenes/entities/SmokeCloud.tscn" id="13_b7vhd"]
+[ext_resource type="Script" uid="uid://du1ppnok1chfd" path="res://data/satchel_profile.gd" id="13_p5x4p"]
 [ext_resource type="PackedScene" path="res://scenes/entities/FieldGun.tscn" id="14_07ioh"]
+[ext_resource type="Script" uid="uid://mmm3chcrvqmb" path="res://data/unit_profile.gd" id="14_ij8nj"]
+[ext_resource type="Script" uid="uid://bopjn3542nncc" path="res://data/smoke_profile.gd" id="15_4cir6"]
 [ext_resource type="PackedScene" path="res://scenes/entities/Tank.tscn" id="15_f3o76"]
+[ext_resource type="Script" uid="uid://llho2jrm3hml" path="res://data/weapon_profile.gd" id="16_oo41c"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
 albedo_color = Color(0.22, 0.25, 0.2, 1)
@@ -38,6 +41,93 @@ geometry_parsed_geometry_type = 1
 geometry_source_geometry_mode = 1
 geometry_source_group_name = &"navmesh_source"
 cell_size = 0.5
+
+[sub_resource type="Resource" id="Resource_oqx27"]
+script = ExtResource("13_p5x4p")
+id = &"assault_satchel"
+
+[sub_resource type="Resource" id="Resource_7o406"]
+script = ExtResource("15_4cir6")
+id = &"assault_smoke"
+
+[sub_resource type="Resource" id="Resource_63hqb"]
+script = ExtResource("16_oo41c")
+id = &"rifle"
+display_name = "Винтовка"
+damage = 24.0
+shot_interval = 1.1
+fire_range = 18.0
+hit_chance = 0.65
+suppression = 6.0
+penetration = 8.0
+
+[sub_resource type="Resource" id="Resource_t8pvs"]
+resource_local_to_scene = true
+script = ExtResource("14_ij8nj")
+id = &"stormtrooper"
+display_name = "Штурмовик"
+move_speed = 4.2
+weapon = SubResource("Resource_63hqb")
+satchel = SubResource("Resource_oqx27")
+smoke = SubResource("Resource_7o406")
+
+[sub_resource type="Resource" id="Resource_subk8"]
+script = ExtResource("13_p5x4p")
+id = &"assault_satchel"
+
+[sub_resource type="Resource" id="Resource_ex2gq"]
+script = ExtResource("15_4cir6")
+id = &"assault_smoke"
+
+[sub_resource type="Resource" id="Resource_df0s6"]
+script = ExtResource("16_oo41c")
+id = &"rifle"
+display_name = "Винтовка"
+damage = 24.0
+shot_interval = 1.1
+fire_range = 18.0
+hit_chance = 0.65
+suppression = 6.0
+penetration = 8.0
+
+[sub_resource type="Resource" id="Resource_x3t5j"]
+resource_local_to_scene = true
+script = ExtResource("14_ij8nj")
+id = &"stormtrooper"
+display_name = "Штурмовик"
+move_speed = 4.2
+weapon = SubResource("Resource_df0s6")
+satchel = SubResource("Resource_subk8")
+smoke = SubResource("Resource_ex2gq")
+
+[sub_resource type="Resource" id="Resource_x00w5"]
+script = ExtResource("13_p5x4p")
+id = &"assault_satchel"
+
+[sub_resource type="Resource" id="Resource_0gge1"]
+script = ExtResource("15_4cir6")
+id = &"assault_smoke"
+
+[sub_resource type="Resource" id="Resource_fg2ds"]
+script = ExtResource("16_oo41c")
+id = &"rifle"
+display_name = "Винтовка"
+damage = 24.0
+shot_interval = 1.1
+fire_range = 18.0
+hit_chance = 0.65
+suppression = 6.0
+penetration = 8.0
+
+[sub_resource type="Resource" id="Resource_xinnb"]
+resource_local_to_scene = true
+script = ExtResource("14_ij8nj")
+id = &"stormtrooper"
+display_name = "Штурмовик"
+move_speed = 4.2
+weapon = SubResource("Resource_fg2ds")
+satchel = SubResource("Resource_x00w5")
+smoke = SubResource("Resource_0gge1")
 
 [node name="CombatArena" type="Node3D" unique_id=562564116]
 script = ExtResource("1_arena")
@@ -139,8 +229,7 @@ fire_arc_degrees = 360.0
 
 [node name="Unit" parent="." unique_id=902308550 instance=ExtResource("5_unit_scene")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.929928, 0.023614075, 11.342366)
-team = 1
-profile = ExtResource("13_07ioh")
+profile = SubResource("Resource_t8pvs")
 max_health = 100.0
 move_speed = 4.2
 sight_range = 18.0
@@ -154,10 +243,9 @@ satchel_charges = 2
 satchel_range = 2.5
 fire_arc_degrees = 360.0
 
-[node name="Unit" parent="Unit" unique_id=969450173 instance=ExtResource("5_unit_scene")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.316332, 0.023614075, 1.8022966)
-team = 1
-profile = ExtResource("13_07ioh")
+[node name="Unit3" parent="." unique_id=761528393 instance=ExtResource("5_unit_scene")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.354561, 0.07084222, 11.152255)
+profile = SubResource("Resource_x3t5j")
 max_health = 100.0
 move_speed = 4.2
 sight_range = 18.0
@@ -171,10 +259,10 @@ satchel_charges = 2
 satchel_range = 2.5
 fire_arc_degrees = 360.0
 
-[node name="Unit" parent="Unit/Unit" unique_id=761528393 instance=ExtResource("5_unit_scene")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.740965, 0.023614071, -1.9924078)
+[node name="Unit2" parent="." unique_id=969450173 instance=ExtResource("5_unit_scene")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.61359596, 0.04722815, 13.144663)
 team = 1
-profile = ExtResource("13_07ioh")
+profile = SubResource("Resource_xinnb")
 max_health = 100.0
 move_speed = 4.2
 sight_range = 18.0

@@ -5,3 +5,6 @@
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# Временные копии DLL при обновлении Terrain3D
+addons/terrain_3d/bin/~*

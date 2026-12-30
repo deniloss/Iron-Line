@@ -10,6 +10,9 @@ static var candidate_checks: int = 0
 static var engage_checks: int = 0
 static var path_builds: int = 0
 static var path_points: int = 0
+## M8: «низкие лучи» укрытия и обращения к CoverIndex/поиску укрытия.
+static var cover_rays: int = 0
+static var cover_queries: int = 0
 
 
 static func reset() -> void:
@@ -20,6 +23,8 @@ static func reset() -> void:
 	engage_checks = 0
 	path_builds = 0
 	path_points = 0
+	cover_rays = 0
+	cover_queries = 0
 
 
 static func snapshot() -> Dictionary:
@@ -31,4 +36,6 @@ static func snapshot() -> Dictionary:
 		"engage_checks": engage_checks,
 		"path_builds": path_builds,
 		"path_points": path_points,
+		"cover_rays": cover_rays,
+		"cover_queries": cover_queries,
 	}

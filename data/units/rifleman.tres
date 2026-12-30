@@ -9,3 +9,4 @@ id = &"rifleman"
 display_name = "Стрелок"
 weapon = ExtResource("2_weapon")
 sight_range = 30.0
+has_shovel = true

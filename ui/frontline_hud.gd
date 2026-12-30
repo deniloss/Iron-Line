@@ -347,6 +347,17 @@ func _format_squad_card(squads: Array[Squad]) -> String:
 		smokes += squad.get_smoke_charges()
 		healing += squad.get_medic_charges()
 		lines.append("%s · %d/%d" % [squad.get_title(), squad.alive_count, squad.initial_count])
+		lines.append("Мораль: %s" % MoraleSystem.label(squad.morale_state))
+		var prone_count: int = 0
+		var digging: float = 0.0
+		for member: Unit in squad.get_alive_members():
+			if member.is_prone:
+				prone_count += 1
+			digging = maxf(digging, member.entrench_progress)
+		if prone_count > 0:
+			lines.append("Лежит: %d" % prone_count)
+		if digging > 0.0 and digging < 0.999:
+			lines.append("Окапывается: %d %%" % roundi(digging * 100.0))
 		var roles: String = squad.get_role_summary()
 		if not roles.is_empty():
 			# Владелец 2026-12-30: роли — каждая с новой строки, карточка шириной с мини-карту.

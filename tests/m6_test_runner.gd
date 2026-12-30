@@ -361,7 +361,7 @@ func _check_squad_arena() -> void:
 		var unit: Unit = child as Unit
 		if unit != null:
 			enemy_units.append(unit)
-	_check(player_units.size() == 18, "SquadArena: у игрока 18 юнитов в .tscn")
+	_check(player_units.size() == 19, "SquadArena: у игрока 19 юнитов в .tscn (добавлен второй танк)")
 	_check(enemy_units.size() == 18, "SquadArena: у противника 18 юнитов в .tscn")
 	var visible_ok: bool = true
 	for unit: Unit in player_units + enemy_units:
@@ -374,7 +374,7 @@ func _check_squad_arena() -> void:
 			var squad: Squad = child as Squad
 			if squad != null:
 				raw_squads.append(squad)
-	_check(raw_squads.size() == 12, "SquadArena: 12 узлов Squad в .tscn (6 на сторону)")
+	_check(raw_squads.size() == 13, "SquadArena: 13 узлов Squad в .tscn (7 игрок + 6 противник)")
 	var raw_squad_player: Squad = raw.get_node(^"PlayerForces/Squads/PlayerAssaultSquad") as Squad
 	_check(raw_squad_player != null, "SquadArena: PlayerAssaultSquad — это Squad")
 	_check(raw_squad_player.members.size() == 4, "SquadArena: members разрешаются из путей ещё до входа в дерево")
@@ -465,7 +465,7 @@ func _check_squad_arena() -> void:
 			arena_player_squads.append(squad)
 		else:
 			arena_enemy_squads.append(squad)
-	_check(arena_player_squads.size() == 6, "SquadArena: 6 отрядов игрока в группе squads")
+	_check(arena_player_squads.size() == 7, "SquadArena: 7 отрядов игрока в группе squads")
 	_check(arena_enemy_squads.size() == 6, "SquadArena: 6 отрядов противника в группе squads")
 	var bound: bool = true
 	var slots_unique: bool = true
@@ -481,10 +481,10 @@ func _check_squad_arena() -> void:
 	_check(gun_squad.members.size() == 1 and gun_squad.members[0] is FieldGun, "SquadArena: пушка — отряд из одной машины")
 
 	var status: String = hud.get_status_text()
-	_check(status.contains("Свои: 18"), "SquadArena HUD: «Свои: 18»")
+	_check(status.contains("Свои: 19"), "SquadArena HUD: «Свои: 19»")
 	_check(status.contains("Противник: 18"), "SquadArena HUD: «Противник: 18»")
-	_check(status.contains("Отряды: 6/6"), "SquadArena HUD: строка «Отряды: 6/6»")
-	_check(status.contains("Бойцы: 18/18"), "SquadArena HUD: строка «Бойцы: 18/18»")
+	_check(status.contains("Отряды: 7/7"), "SquadArena HUD: строка «Отряды: 7/7»")
+	_check(status.contains("Бойцы: 19/19"), "SquadArena HUD: строка «Бойцы: 19/19»")
 
 	# --- Один приказ отряда, слоты, один маршрут якоря, пауза -------------
 	var squad_a: Squad = arena.get_node(^"PlayerForces/Squads/PlayerAssaultSquad") as Squad

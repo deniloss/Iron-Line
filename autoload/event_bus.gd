@@ -30,3 +30,5 @@ signal smoke_deployed(user: Unit, cloud: SmokeCloud)
 signal command_feedback(message: String)
 ## Матч завершён: true — победа игрока, false — поражение.
 signal match_ended(victory: bool)
+## M8: боец с лопатой продвинул окапывание; слушает TrenchLayer.
+signal trench_progressed(unit: Unit, progress: float)

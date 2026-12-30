@@ -27,13 +27,22 @@
 | `simulation/perf_counters.gd` | `PerfCounters`: статические счётчики горячих путей для стенда M5 (LOS-лучи, сканы, кандидаты, сборки пути) |
 | `simulation/shot_geometry.gd` | `ShotGeometry`: точка прилёта выстрела (hit/промах), скорость 160 м/с, обрыв о стены, капсула цели |
 | `simulation/suppression_system.gd` | `SuppressionSystem`: подавление 0–100, множители скорости и точности, восстановление |
+| `simulation/cover_point.gd` | M8: `CoverPoint` — позиция, нормаль, quality, capacity, radius, сектор ±60°; `protection_from(threat)` (фланг не режет) |
+| `simulation/cover_system.gd` | M8: `CoverSystem` — «низкий луч» (тело +0.45 → глаза стрелка), качества 0.40/0.70, потолок 0.85, множители hit/damage/suppression |
+| `simulation/cover_index.gd` | M8: `CoverIndex` — статический реестр точек (сетка 8 м, 256), `find_best`, `best_protection`, `has_free_cover`, занятость по capacity |
+| `simulation/prone_state.gd` | M8: `ProneState` — пороги 35/20, удержание 1.5 с, поиск укрытия 20 м, множители лежачего |
+| `simulation/entrenchment.gd` | M8: `Entrenchment` — 25 с, склон ≤15°, подавление, `quality_for` (0.35→0.85), лимит 40 |
+| `simulation/morale_system.gd` | M8: `MoraleSystem` — HELD/PINNED/BROKEN, пороги 45/30/100, давление с потерями, подписи |
+| `simulation/terrain_probe.gd` | M8: `TerrainProbe` — высота/нормаль/склон над Terrain3D (без него 0/UP), `build_nav_mesh(aabb, step)` — сетка высот |
 | `simulation/armor_facing.gd` | `ArmorFacing`: зоны `FRONT/SIDE/REAR/TRACKS`, сравнение брони с пробитием, рикошет; `FRONT_RICOCHET_CHANCE = 0.25` |
 | `autoload/game_state.gd` | Тактическая пауза и скорость времени (`is_paused`, `toggle_pause`, `set_time_scale`), сброс/рестарт матча (`reset_for_new_match`, `restart_match`), действие `R` |
 | `autoload/event_bus.gd` | Сигналы: `pause_changed`, `selection_changed`, `orders_changed`, `time_scale_changed`, `shot_fired`, `shot_visual_requested`, `shot_impacted`, `unit_damaged`, `unit_died`, `satchel_used`, `smoke_deployed`, `command_feedback`, `match_ended`, `squad_selection_changed`, `squad_destroyed`, `squad_orders_changed` |
 | `data/squad_profile.gd`, `data/squads/*.tres` | `SquadProfile`: id, display_name, kind, состав `members: Array[UnitProfile]`, spacing, route_clearance; 4 пехотных типа + танк + пушка |
 | `data/units/medic.tres`, `grenadier.tres`, `at_rifleman.tres`, `data/weapons/at_rifle.tres` | Роли S2: медик (2 комплекта), гренадёр, ПТ-стрелок и ПТ-ружьё (pen 45) |
 | `data/smoke_profile.gd`, `data/smokes/assault_smoke.tres` | `SmokeProfile`: заряды, дальность броска, радиус/высота/длительность облака |
-| `entities/unit.gd` | `Unit`: сторона, выделение, движение по собственному маршруту (`_path`, допуск прибытия, антизастревание), бой, здоровье, подавление, `mobility`, броня, связки, ручные `throw_smoke`/`use_satchel_nearby`, `auto_use_satchel`, `SightRangeRing`, `FireArc`; группа `Характеристики` — прокси-поля профиля (copy-on-write), группа `Движение` — `route_clearance`, `route_rounding`, `arrival_radius`; runtime `squad`, `slot_index`, `speed_cap`, `last_order_skipped`, `medic_charges_left`, спасение медиком; очередь «летящих» выстрелов (урон по прилёту) |
+| `entities/unit.gd` | `Unit`: сторона, выделение, движение по собственному маршруту (`_path`, допуск прибытия, антизастревание), бой, здоровье, подавление, `mobility`, броня, связки, ручные `throw_smoke`/`use_satchel_nearby`, `auto_use_satchel`, `SightRangeRing`, `FireArc`; группа `Характеристики` — прокси-поля профиля (copy-on-write), группа `Движение` — `route_clearance`, `route_rounding`, `arrival_radius`; runtime `squad`, `slot_index`, `speed_cap`, `last_order_skipped`, `medic_charges_left`, спасение медиком; очередь «летящих» выстрелов (урон по прилёту); M8: `get_cover_protection`, `_flying_cover`, `is_prone`/`_tick_prone`, `entrench_progress`/`_tick_entrench`, гравитация на Terrain3D |
+| `entities/cover_point_node.gd` | M8: `@tool`-узел разметки укрытия (quality, capacity, radius, half_angle, normal_yaw), кольцо/флаг в редакторе, регистрация в `CoverIndex` |
+| `entities/cover_source.gd` | M8: `CoverSource` — необязательное качество/сектор укрытия у коллайдера; `quality_of(collider, base, threat)` |
 | `entities/tank.gd` | `Tank`: бронированный юнит, корпус/башня/гусеницы примитивами, поворот корпуса по движению, полуширина корпуса 1,35 м для запаса маршрута |
 | `entities/field_gun.gd` | `FieldGun`: статичная пушка, ствол и сектор обстрела примитивами |
 | `entities/smoke_cloud.gd` | `SmokeCloud`: цилиндр дыма на слое 5, `radius`, `height`, `duration` |
@@ -62,6 +71,8 @@
 | `scenes/main.tscn` | Сцена-обёртка: инстансит `FrontlineArena` под именем узла `CombatArena`; используется M0-проверкой |
 | `scenes/arenas/FrontlineArena.tscn`, `scenes/arenas/frontline_arena.gd` | Играбельная арена M4: окружение и 12 юнитов лежат в `.tscn` и видны в редакторе; камера, контроллеры, навигация, ИИ и HUD добавляются в `_ready`; сценарий 6×6, ручные способности |
 | `scenes/arenas/CombatArena.tscn`, `scenes/arenas/combat_arena.gd` | Прежняя боевая песочница M2–M3: поле 120×120, укрытия, трассеры, HUD; сохранена для проверок M2 |
+| `scenes/arenas/TerrainArena.tscn`, `scenes/arenas/terrain_arena.gd` | M8.5: арена на карте владельца — инстансит `demo_map.tscn` (Terrain3D + 4 здания); **статические узлы .tscn** (видны во вьюпорте): 32 юнита, 8 Squad (4 отряда на сторону), 2 стенки с `CoverPointNode`, TrenchLayer, HUD, контроллеры; код только связывает контроллеры и строит производную физику — зданиям коллизия слоя 4 + `CoverSource(0.8)`, сетка высот навмеша; `F6`, главная сцена пока не она |
+| `systems/trench_layer.gd` | M8: `TrenchLayer` — `CoverPoint` окопа (на 0.35), 2 MultiMeshInstance3D (бруствер + земля), сохранение после ухода, лимит 40, нормаль к ближайшему врагу |
 | `scenes/arenas/TestArena.tscn`, `scenes/arenas/test_arena.gd` | Песочница M1: три учебных юнита, навигация, маршрут, HUD |
 | `scenes/arenas/SquadArena.tscn`, `scenes/arenas/squad_arena.gd` | Сцена M6: поле 120×120, 6 отрядов и 18 юнитов на сторону в `.tscn`, отрядное управление, состав по ролям |
 | `tests/test_runner.tscn`, `tests/test_runner.gd` | Headless-проверки M0 |
@@ -76,6 +87,8 @@
 | `tests/m7_tracer_test_runner.tscn`, `tests/m7_tracer_test_runner.gd` | Headless-проверки M7: полёт трассера, промах вне капсулы, урон по прилёту, совместимость — 79 проверок |
 | `tests/m7_hud_test_runner.tscn`, `tests/m7_hud_test_runner.gd` | Headless-проверки M7: сетка HUD, таймер, мини-карта, лента, старые строки — 94 проверки |
 | `tests/m7_icons_test_runner.tscn`, `tests/m7_icons_test_runner.gd` | Headless-проверки M7: атлас иконок, маркер, зум-порог, видимость, HealthBar — 100 проверок |
+| `tests/m8_cover_test_runner.tscn`, `m8_prone_test_runner.tscn`, `m8_entrench_test_runner.tscn`, `m8_morale_test_runner.tscn`, `m8_terrain_test_runner.tscn` (`.gd` рядом) | Headless-проверки M8: укрытие 37, «лежа» 22, окапывание 28, мораль 32, терраин-арена 47 — всего 166 |
+| `docs/M8_DESIGN.md`, `docs/M8_TERRAIN_COVER_SETUP.md`, `docs/reports/2026-12-30-m8-ukrytiya.md` | M8: проект (согласован, вердикт §10), чек-лист Terrain3D, отчёт реализации |
 | `perf/bench_arena.tscn`, `perf/bench_arena.gd` | Стенд M5: N пехоты на сторону + танки/пушки, бой и трассеры, параметры через CLI после `--` |
 | `perf/perf_probe.gd` | `PerfProbe`: окно замера (прогрев/замер), frame time median/p95/max, draw calls, память, JSON |
 | `perf/baselines/*.json` | Замеры «до/после» M5 (`before-N`, `after-N`, `after-window-*`) |
