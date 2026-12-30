@@ -62,8 +62,9 @@
 ## Следующий шаг
 - Владелец: принять M7 визуально (F5 на `FrontlineArena.tscn` и `SquadArena.tscn`:
   трассеры на 4 м и 20–28 м, иконки и полоса живых, таймер/мини-карта/лента, скрытие
-  иконок на близком зуме). Дальше — выбрать следующий этап из `docs/BACKLOG.md`
-  (кандидат — BL-013 ИИ противника). Главная сцена пока `FrontlineArena.tscn`.
+  иконок на близком зуме). ИИ противника отложен владельцем (BL-013: «рано»),
+  отдельный вид танкового/пушечного трассера — BL-021. Главная сцена пока
+  `FrontlineArena.tscn`.
 
 Ссылки: `AGENTS.md`, `PROJECT_MAP.md`, `docs/concept.md`, `docs/roadmap.md`,
 `docs/DECISIONS.md`, `docs/SQUADS_DESIGN.md`, `docs/M4_MANUAL_CHECKLIST.md`, `README.md`.
