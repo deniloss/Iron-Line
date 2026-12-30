@@ -158,3 +158,27 @@ godot --headless --path . res://tests/s3_test_runner.tscn
 
 Ожидаемый результат: `M6 tests: 190 checks, 0 failed`, `S2 tests: 64 checks, 0 failed`,
 `S3 tests: 70 checks, 0 failed`, код выхода 0. Отчёт — `docs/reports/2026-12-29-m6-otryady.md`.
+
+## M7 — читаемость боя
+
+- **Трассеры** летят 160 м/с; урон и подавление применяются в момент прилёта, а не
+  выстрела. Промах не «прилетает» в модель: 50/50 уходит в землю рядом или пролетает
+  мимо; точка попадания фиксируется событием `shot_impacted` (задел под эффекты).
+- **Иконки отрядов** — процедурные заглушки по типу (стрелки, штурмовики, пулемёт, ПТ,
+  танк, пушка) с полосой `живых/всего`. Скрываются при близком зуме (`≤ 8 м`) и по
+  `Squad.is_visible_to_player()` — крючок будущего тумана войны.
+- **Единый HUD** для всех арен: таймер боя по центру, квадрат-заглушка мини-карты,
+  лента своих отрядов слева, карточка выделения справа, сообщения и подсказки снизу.
+  Карточки пока не кликабельные.
+
+Проверки M7:
+
+```bash
+godot --headless --path . res://tests/m7_tracer_test_runner.tscn
+godot --headless --path . res://tests/m7_hud_test_runner.tscn
+godot --headless --path . res://tests/m7_icons_test_runner.tscn
+```
+
+Ожидаемый результат: `M7 tracer tests: 79 checks, 0 failed`,
+`M7 HUD tests: 94 checks, 0 failed`, `M7 icons tests: 100 checks, 0 failed`, код выхода 0.
+Отчёт — `docs/reports/2026-12-30-m7-chitaemost.md`.
