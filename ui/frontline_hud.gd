@@ -23,22 +23,21 @@ const SELECTION_BOX_SCRIPT: GDScript = preload("res://ui/selection_box.gd")
 const MARGIN: float = 24.0
 const ZONE_GAP: float = 12.0
 const BOTTOM_MARGIN: float = 20.0
-const STATUS_WIDTH: float = 400.0
-const STATUS_LINE_HEIGHT: float = 24.0
+const STATUS_WIDTH: float = 200.0
+const STATUS_LINE_HEIGHT: float = 18.0
 const TIMER_WIDTH: float = 320.0
 const TIMER_HEIGHT: float = 44.0
 ## Мини-карта: 180×180 при 720p, 208×208 при 1080p, между ними — линейно.
 const MINIMAP_MIN_SIZE: float = 180.0
 const MINIMAP_MAX_SIZE: float = 208.0
 const MINIMAP_CAPTION_TEXT: String = "КАРТА · ПОЗЖЕ"
-const SELECTION_WIDTH: float = 460.0
-const SELECTION_LINE_HEIGHT: float = 22.0
+const SELECTION_LINE_HEIGHT: float = 18.0
 ## Сколько строк карточки выделения резервирует сетка (2 отряда = имя+роли+итоги).
 const SELECTION_MAX_LINES: int = 6
 const ROSTER_MAX_ROWS: int = 6
-const ROSTER_ROW_HEIGHT: float = 30.0
-const ROSTER_HEADER_HEIGHT: float = 22.0
-const ROSTER_PADDING: float = 10.0
+const ROSTER_ROW_HEIGHT: float = 26.0
+const ROSTER_HEADER_HEIGHT: float = 18.0
+const ROSTER_PADDING: float = 8.0
 const HINTS_HEIGHT: float = 64.0
 const FEEDBACK_HEIGHT: float = 30.0
 const FEEDBACK_WIDTH: float = 500.0
@@ -234,8 +233,8 @@ func _refresh() -> void:
 func _refresh_status() -> void:
 	if _status_label == null or _counter_label == null:
 		return
-	# Короткий статус паузы: «M4 · пауза: ДА · скорость ×1» (тесты M0/M4 ждут «пауза: …»).
-	_status_label.text = "%s · пауза: %s · скорость ×%d" % [
+	# Короткий статус паузы: «M4 · пауза: ДА · ×1» (тесты M0/M4 ждут «пауза: …»).
+	_status_label.text = "%s · пауза: %s · ×%d" % [
 		"S1" if _has_squads() else "M4",
 		"ДА" if GameState.is_paused else "нет",
 		int(GameState.time_scale),
@@ -303,7 +302,7 @@ func _refresh_selection() -> void:
 		return
 	var selected: Array[Unit] = _get_selected_units()
 	if selected.is_empty():
-		_selection_label.text = "ВЫДЕЛЕНО: 0\nЛКМ — выбрать своих бойцов\nG — связка  ·  F — дым"
+		_selection_label.text = "ВЫДЕЛЕНО: 0\nЛКМ — выбрать отряд\nG — связка  ·  F — дым"
 		return
 	var names: Dictionary = {}
 	var order: Array[String] = []
@@ -327,9 +326,9 @@ func _refresh_selection() -> void:
 		if index > 0:
 			summary += " · "
 		summary += "%s ×%d" % [order[index], int(names[order[index]])]
-	var charges: String = "Связки: %d  ·  Дым: %d" % [satchels, smokes]
+	var charges: String = "Связки: %d · Дым: %d" % [satchels, smokes]
 	if healing > 0:
-		charges += "  ·  Лечение: %d" % healing
+		charges += "\nЛечение: %d" % healing
 	_selection_label.text = "ВЫДЕЛЕНО: %d\n%s\n%s" % [selected.size(), summary, charges]
 
 
@@ -350,10 +349,14 @@ func _format_squad_card(squads: Array[Squad]) -> String:
 		lines.append("%s · %d/%d" % [squad.get_title(), squad.alive_count, squad.initial_count])
 		var roles: String = squad.get_role_summary()
 		if not roles.is_empty():
-			lines.append(("  " + roles) if squads.size() > 1 else roles)
+			# Владелец 2026-12-30: роли — каждая с новой строки, карточка шириной с мини-карту.
+			var role_lines: String = roles.replace(" · ", "\n")
+			lines.append(("  " + role_lines.replace("\n", "\n  ")) if squads.size() > 1 else role_lines)
 	if squads.size() > 1:
 		lines.append("Бойцы: %d/%d" % [total_alive, total_initial])
-	lines.append("Связки: %d  ·  Дым: %d  ·  Лечение: %d" % [satchels, smokes, healing])
+	lines.append("Связки: %d · Дым: %d" % [satchels, smokes])
+	if healing > 0:
+		lines.append("Лечение: %d" % healing)
 	return "\n".join(lines)
 
 
@@ -402,7 +405,8 @@ func _refresh_roster() -> void:
 		row.add_theme_stylebox_override("panel", _row_style(is_selected))
 		_roster_icons[index].add_theme_stylebox_override("panel", _icon_style(squad))
 		_roster_glyphs[index].text = _squad_kind_glyph(squad)
-		_roster_names[index].text = squad.get_title()
+		# Узкая лента (по ширине окна паузы): в строке — короткое имя без «отделение».
+		_roster_names[index].text = squad.get_title().replace(" отделение", "")
 		_roster_counts[index].text = "%d/%d" % [squad.alive_count, squad.initial_count]
 		var fraction: float = 0.0
 		if squad.initial_count > 0:
@@ -464,19 +468,19 @@ func _build_status_panel() -> void:
 	_status_panel.add_theme_stylebox_override("panel", _panel_style())
 	add_child(_status_panel)
 
-	_status_label = _make_label("PauseLabel", 18, COLOR_TEXT)
+	_status_label = _make_label("PauseLabel", 12, COLOR_TEXT)
 	add_child(_status_label)
 
-	_counter_label = _make_label("CounterLabel", 18, COLOR_TEXT)
+	_counter_label = _make_label("CounterLabel", 12, COLOR_TEXT)
 	add_child(_counter_label)
 
-	_squad_summary_label = _make_label("SquadSummaryLabel", 18, COLOR_MUTED)
+	_squad_summary_label = _make_label("SquadSummaryLabel", 12, COLOR_MUTED)
 	_squad_summary_label.visible = false
 	add_child(_squad_summary_label)
 
 
 func _build_timer() -> void:
-	_timer_label = _make_label("TimerLabel", 24, COLOR_TEXT)
+	_timer_label = _make_label("TimerLabel", 20, COLOR_TEXT)
 	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(_timer_label)
@@ -489,7 +493,7 @@ func _build_minimap() -> void:
 	_minimap.add_theme_stylebox_override("panel", _minimap_style())
 	add_child(_minimap)
 
-	_minimap_caption = _make_label("MinimapCaption", 12, COLOR_MUTED)
+	_minimap_caption = _make_label("MinimapCaption", 11, COLOR_MUTED)
 	_minimap_caption.text = MINIMAP_CAPTION_TEXT
 	_minimap_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_minimap_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -504,7 +508,7 @@ func _build_roster() -> void:
 	_roster_panel.visible = false
 	add_child(_roster_panel)
 
-	_roster_header = _make_label("RosterHeader", 13, COLOR_MUTED)
+	_roster_header = _make_label("RosterHeader", 11, COLOR_MUTED)
 	_roster_header.text = "СВОИ ОТРЯДЫ"
 	_roster_panel.add_child(_roster_header)
 
@@ -527,18 +531,18 @@ func _build_roster_row(index: int) -> void:
 	row.add_child(icon)
 	_roster_icons.append(icon)
 
-	var glyph: Label = _make_label("IconGlyph", 12, Color(0.12, 0.1, 0.07, 1.0))
+	var glyph: Label = _make_label("IconGlyph", 10, Color(0.12, 0.1, 0.07, 1.0))
 	glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	icon.add_child(glyph)
 	_roster_glyphs.append(glyph)
 
-	var name_label: Label = _make_label("NameLabel", 15, COLOR_TEXT)
+	var name_label: Label = _make_label("NameLabel", 12, COLOR_TEXT)
 	name_label.clip_text = true
 	row.add_child(name_label)
 	_roster_names.append(name_label)
 
-	var count_label: Label = _make_label("CountLabel", 15, COLOR_TEXT)
+	var count_label: Label = _make_label("CountLabel", 12, COLOR_TEXT)
 	count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(count_label)
 	_roster_counts.append(count_label)
@@ -564,7 +568,7 @@ func _build_selection_card() -> void:
 	_selection_panel.add_theme_stylebox_override("panel", _panel_style())
 	add_child(_selection_panel)
 
-	_selection_label = _make_label("SelectionLabel", 16, COLOR_TEXT)
+	_selection_label = _make_label("SelectionLabel", 12, COLOR_TEXT)
 	add_child(_selection_label)
 
 
@@ -674,7 +678,8 @@ func get_layout_rects(size: Vector2) -> Dictionary:
 	var minimap_size: float = _minimap_size_for_height(height)
 	var status_lines: int = 3 if _has_squads() else 2
 	var status_height: float = _status_height(status_lines)
-	var selection_width: float = minf(SELECTION_WIDTH, width * 0.359375)
+	# Карточка выделения — по ширине мини-карты (вердикт владельца 2026-12-30).
+	var selection_width: float = minimap_size
 	var hints_top: float = height - BOTTOM_MARGIN - HINTS_HEIGHT
 	var feedback_width: float = minf(FEEDBACK_WIDTH, width - MARGIN * 2.0)
 	return {
@@ -795,7 +800,7 @@ func _layout_roster(width: float) -> void:
 	_roster_header.position = Vector2(ROSTER_PADDING, 6.0)
 	_roster_header.size = Vector2(inner_width, 18.0)
 	var row_width: float = maxf(inner_width, 120.0)
-	_roster_bar_width = maxf(row_width - 40.0, 20.0)
+	_roster_bar_width = maxf(row_width - 30.0, 20.0)
 	for index: int in _roster_rows.size():
 		var row: Panel = _roster_rows[index]
 		row.position = Vector2(
@@ -804,18 +809,18 @@ func _layout_roster(width: float) -> void:
 		)
 		row.size = Vector2(row_width, ROSTER_ROW_HEIGHT - 4.0)
 		var icon: Panel = _roster_icons[index]
-		icon.position = Vector2(8.0, 4.0)
-		icon.size = Vector2(18.0, 18.0)
+		icon.position = Vector2(6.0, 4.0)
+		icon.size = Vector2(14.0, 14.0)
 		_roster_glyphs[index].position = Vector2.ZERO
-		_roster_glyphs[index].size = Vector2(18.0, 18.0)
-		_roster_names[index].position = Vector2(32.0, 2.0)
-		_roster_names[index].size = Vector2(maxf(row_width - 106.0, 40.0), 22.0)
-		_roster_counts[index].position = Vector2(row_width - 74.0, 2.0)
-		_roster_counts[index].size = Vector2(66.0, 22.0)
+		_roster_glyphs[index].size = Vector2(14.0, 14.0)
+		_roster_names[index].position = Vector2(24.0, 2.0)
+		_roster_names[index].size = Vector2(maxf(row_width - 66.0, 40.0), 20.0)
+		_roster_counts[index].position = Vector2(row_width - 44.0, 2.0)
+		_roster_counts[index].size = Vector2(40.0, 20.0)
 		var bar_back: ColorRect = row.get_node(^"BarBack") as ColorRect
-		bar_back.position = Vector2(32.0, 21.0)
+		bar_back.position = Vector2(24.0, 19.0)
 		bar_back.size = Vector2(_roster_bar_width, BAR_HEIGHT)
-		_roster_bars[index].position = Vector2(32.0, 21.0)
+		_roster_bars[index].position = Vector2(24.0, 19.0)
 		# Ширина микрополосы зависит от ширины строки: пересчитываем и её.
 		var squad: Squad = row.get_meta(&"squad") as Squad if row.has_meta(&"squad") else null
 		if squad != null and is_instance_valid(squad):

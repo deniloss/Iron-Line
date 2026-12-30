@@ -1,38 +1,33 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ctpsa1g5ooyl1"]
 
-[ext_resource type="Script" path="res://scenes/arenas/squad_arena.gd" id="1_hx86e"]
+[ext_resource type="Script" uid="uid://dhpv2nf0at3dl" path="res://scenes/arenas/squad_arena.gd" id="1_hx86e"]
 [ext_resource type="PackedScene" path="res://scenes/entities/Obstacle.tscn" id="2_lpy6e"]
-[ext_resource type="Script" path="res://systems/navigation_baker.gd" id="3_t6xuo"]
-[ext_resource type="Script" path="res://systems/camera_rig.gd" id="4_8ebl0"]
-[ext_resource type="Script" path="res://systems/route_view.gd" id="5_ky0sd"]
-[ext_resource type="Script" path="res://systems/tracer_view.gd" id="6_kt23b"]
-[ext_resource type="Script" path="res://systems/selection_controller.gd" id="7_5qplu"]
-[ext_resource type="Script" path="res://systems/order_controller.gd" id="8_sdika"]
-[ext_resource type="Script" path="res://systems/ability_controller.gd" id="9_iqllt"]
-[ext_resource type="Script" path="res://systems/scenario_controller.gd" id="10_p5d6r"]
-[ext_resource type="Script" path="res://systems/enemy_ai_controller.gd" id="11_kt1fy"]
-[ext_resource type="Script" path="res://ui/frontline_hud.gd" id="12_gsnoo"]
-[ext_resource type="Script" path="res://systems/squad.gd" id="13_rkelq"]
+[ext_resource type="Script" uid="uid://0my27ubi448e" path="res://systems/navigation_baker.gd" id="3_t6xuo"]
+[ext_resource type="Script" uid="uid://dg0wixifmtbfq" path="res://systems/camera_rig.gd" id="4_8ebl0"]
+[ext_resource type="Script" uid="uid://f8ba4q4uy0qm" path="res://systems/route_view.gd" id="5_ky0sd"]
+[ext_resource type="Script" uid="uid://1mxj7akss86k" path="res://systems/tracer_view.gd" id="6_kt23b"]
+[ext_resource type="Script" uid="uid://bywllhaoffb5a" path="res://systems/selection_controller.gd" id="7_5qplu"]
+[ext_resource type="Script" uid="uid://cx2d4ie2l34wr" path="res://systems/order_controller.gd" id="8_sdika"]
+[ext_resource type="Script" uid="uid://cpdun7b6df5r4" path="res://systems/ability_controller.gd" id="9_iqllt"]
+[ext_resource type="Script" uid="uid://cprm1fqr5b31g" path="res://systems/scenario_controller.gd" id="10_p5d6r"]
+[ext_resource type="Script" uid="uid://c0qqqutough0b" path="res://systems/enemy_ai_controller.gd" id="11_kt1fy"]
+[ext_resource type="Script" uid="uid://bhovbgq0a5bdg" path="res://ui/frontline_hud.gd" id="12_gsnoo"]
+[ext_resource type="Script" uid="uid://bugyqqkwje0jq" path="res://systems/squad.gd" id="13_rkelq"]
 [ext_resource type="Resource" path="res://data/squads/assault_squad.tres" id="14_nk00w"]
 [ext_resource type="Resource" path="res://data/squads/rifle_squad.tres" id="15_po7dh"]
 [ext_resource type="Resource" path="res://data/squads/mg_squad.tres" id="16_hvebj"]
 [ext_resource type="Resource" path="res://data/squads/light_tank_squad.tres" id="17_wivt3"]
 [ext_resource type="Resource" path="res://data/squads/field_gun_squad.tres" id="18_x4mol"]
 [ext_resource type="PackedScene" path="res://scenes/entities/Unit.tscn" id="19_4p3vw"]
-[ext_resource type="Script" path="res://entities/unit.gd" id="20_laxui"]
 [ext_resource type="Resource" path="res://data/units/grenadier.tres" id="21_tt3fe"]
-[ext_resource type="Resource" path="res://data/units/rifleman.tres" id="22_rfb7w"]
-[ext_resource type="Resource" path="res://data/units/mg_team.tres" id="23_ncfui"]
-[ext_resource type="PackedScene" path="res://scenes/entities/Tank.tscn" id="24_w0yaa"]
-[ext_resource type="Script" path="res://entities/tank.gd" id="25_bxa3b"]
-[ext_resource type="Resource" path="res://data/units/tank.tres" id="26_j5kt1"]
-[ext_resource type="PackedScene" path="res://scenes/entities/FieldGun.tscn" id="27_fsena"]
-[ext_resource type="Script" path="res://entities/field_gun.gd" id="28_5uvfi"]
-[ext_resource type="Resource" path="res://data/units/field_gun.tres" id="29_30vid"]
+[ext_resource type="Resource" uid="uid://pb2nlk37gv77" path="res://data/units/rifleman.tres" id="22_rfb7w"]
+[ext_resource type="Resource" uid="uid://4ibj71kat6jv" path="res://data/units/mg_team.tres" id="23_ncfui"]
 [ext_resource type="Resource" path="res://data/units/medic.tres" id="30_medic"]
 [ext_resource type="Resource" path="res://data/units/at_rifleman.tres" id="31_atman"]
 [ext_resource type="Resource" path="res://data/squads/at_rifle_squad.tres" id="32_atsquad"]
-[ext_resource type="Script" path="res://ui/squad_marker_layer.gd" id="33_marker"]
+[ext_resource type="Script" uid="uid://dwecm011avq1g" path="res://ui/squad_marker_layer.gd" id="33_marker"]
+[ext_resource type="PackedScene" path="res://scenes/entities/Tank.tscn" id="34_tank"]
+[ext_resource type="PackedScene" path="res://scenes/entities/FieldGun.tscn" id="35_gun"]
 
 [sub_resource type="Environment" id="Environment_yo0qj"]
 background_mode = 1
@@ -81,45 +76,29 @@ mesh = SubResource("PlaneMesh_863ls")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("BoxShape3D_p3j8f")
 
-[node name="ObstacleA" type="StaticBody3D" parent="." unique_id=1435904844 groups=["navmesh_source"] instance=ExtResource("2_lpy6e")]
+[node name="ObstacleA" parent="." unique_id=1435904844 groups=["navmesh_source"] instance=ExtResource("2_lpy6e")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 0)
-collision_layer = 8
-collision_mask = 0
 
-[node name="ObstacleA2" type="StaticBody3D" parent="." unique_id=1615075609 groups=["navmesh_source"] instance=ExtResource("2_lpy6e")]
+[node name="ObstacleA2" parent="." unique_id=1615075609 groups=["navmesh_source"] instance=ExtResource("2_lpy6e")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 9)
-collision_layer = 8
-collision_mask = 0
 
-[node name="ObstacleB2" type="StaticBody3D" parent="." unique_id=624817504 groups=["navmesh_source"] instance=ExtResource("2_lpy6e")]
+[node name="ObstacleB2" parent="." unique_id=624817504 groups=["navmesh_source"] instance=ExtResource("2_lpy6e")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.23, 0, -4.74)
-collision_layer = 8
-collision_mask = 0
 
-[node name="ObstacleB" type="StaticBody3D" parent="." unique_id=1635846609 groups=["navmesh_source"] instance=ExtResource("2_lpy6e")]
+[node name="ObstacleB" parent="." unique_id=1635846609 groups=["navmesh_source"] instance=ExtResource("2_lpy6e")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.23, 0, 0)
-collision_layer = 8
-collision_mask = 0
 
-[node name="ObstacleC1" type="StaticBody3D" parent="." unique_id=735716732 groups=["navmesh_source"] instance=ExtResource("2_lpy6e")]
+[node name="ObstacleC1" parent="." unique_id=735716732 groups=["navmesh_source"] instance=ExtResource("2_lpy6e")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 14)
-collision_layer = 8
-collision_mask = 0
 
-[node name="ObstacleC2" type="StaticBody3D" parent="." unique_id=1136892145 groups=["navmesh_source"] instance=ExtResource("2_lpy6e")]
+[node name="ObstacleC2" parent="." unique_id=1136892145 groups=["navmesh_source"] instance=ExtResource("2_lpy6e")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 12)
-collision_layer = 8
-collision_mask = 0
 
-[node name="ObstacleC3" type="StaticBody3D" parent="." unique_id=1797975438 groups=["navmesh_source"] instance=ExtResource("2_lpy6e")]
+[node name="ObstacleC3" parent="." unique_id=1797975438 groups=["navmesh_source"] instance=ExtResource("2_lpy6e")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -14)
-collision_layer = 8
-collision_mask = 0
 
-[node name="ObstacleC4" type="StaticBody3D" parent="." unique_id=1882163288 groups=["navmesh_source"] instance=ExtResource("2_lpy6e")]
+[node name="ObstacleC4" parent="." unique_id=1882163288 groups=["navmesh_source"] instance=ExtResource("2_lpy6e")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -12)
-collision_layer = 8
-collision_mask = 0
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=201541937]
 navigation_mesh = SubResource("NavigationMesh_qbjs2")
@@ -138,7 +117,7 @@ script = ExtResource("5_ky0sd")
 [node name="TracerView" type="MeshInstance3D" parent="." unique_id=2029905411]
 script = ExtResource("6_kt23b")
 
-[node name="SquadMarkerLayer" type="Node3D" parent="."]
+[node name="SquadMarkerLayer" type="Node3D" parent="." unique_id=770018683]
 process_mode = 3
 script = ExtResource("33_marker")
 
@@ -160,262 +139,602 @@ script = ExtResource("11_kt1fy")
 [node name="HUD" type="CanvasLayer" parent="." unique_id=387733077]
 script = ExtResource("12_gsnoo")
 
-[node name="PlayerForces" type="Node3D" parent="."]
+[node name="PlayerForces" type="Node3D" parent="." unique_id=1135086544]
 
-[node name="Squads" type="Node3D" parent="PlayerForces"]
+[node name="Squads" type="Node3D" parent="PlayerForces" unique_id=1995732036]
 
-[node name="PlayerRifleSquad" type="Node" parent="PlayerForces/Squads" groups=["squads"]]
+[node name="PlayerRifleSquad" type="Node" parent="PlayerForces/Squads" unique_id=422028798 groups=["squads"]]
 script = ExtResource("13_rkelq")
 profile = ExtResource("15_po7dh")
 display_name = "Стрелковое отделение"
+spacing = 1.8
 member_paths = Array[NodePath]([NodePath("../../PlayerRifle1"), NodePath("../../PlayerRifle2"), NodePath("../../PlayerRifle3"), NodePath("../../PlayerRifle4"), NodePath("../../PlayerMedic")])
 
-[node name="PlayerAssaultSquad" type="Node" parent="PlayerForces/Squads" groups=["squads"]]
+[node name="PlayerAssaultSquad" type="Node" parent="PlayerForces/Squads" unique_id=433368146 groups=["squads"]]
 script = ExtResource("13_rkelq")
 profile = ExtResource("14_nk00w")
 display_name = "Штурмовое отделение"
+spacing = 1.8
 member_paths = Array[NodePath]([NodePath("../../PlayerGrenadier1"), NodePath("../../PlayerGrenadier2"), NodePath("../../PlayerAssaultRifle1"), NodePath("../../PlayerAssaultRifle2")])
 
-[node name="PlayerMGSquad" type="Node" parent="PlayerForces/Squads" groups=["squads"]]
+[node name="PlayerMGSquad" type="Node" parent="PlayerForces/Squads" unique_id=642487260 groups=["squads"]]
 script = ExtResource("13_rkelq")
 profile = ExtResource("16_hvebj")
 display_name = "Пулемётное отделение"
+spacing = 1.8
 member_paths = Array[NodePath]([NodePath("../../PlayerMGTeam"), NodePath("../../PlayerMGRifle1"), NodePath("../../PlayerMGRifle2")])
 
-[node name="PlayerATSquad" type="Node" parent="PlayerForces/Squads" groups=["squads"]]
+[node name="PlayerATSquad" type="Node" parent="PlayerForces/Squads" unique_id=147134069 groups=["squads"]]
 script = ExtResource("13_rkelq")
 profile = ExtResource("32_atsquad")
 display_name = "Противотанковое отделение"
+spacing = 1.8
 member_paths = Array[NodePath]([NodePath("../../PlayerATRifleman"), NodePath("../../PlayerATRifle1"), NodePath("../../PlayerATRifle2"), NodePath("../../PlayerATMedic")])
 
-[node name="PlayerRifle1" parent="PlayerForces" instance=ExtResource("19_4p3vw")]
+[node name="PlayerTankSquad" type="Node" parent="PlayerForces/Squads" unique_id=2134038384 groups=["squads"]]
+script = ExtResource("13_rkelq")
+profile = ExtResource("17_wivt3")
+display_name = "Лёгкий танк"
+spacing = 4.0
+member_paths = Array[NodePath]([NodePath("../../PlayerTank")])
+
+[node name="PlayerGunSquad" type="Node" parent="PlayerForces/Squads" unique_id=105325849 groups=["squads"]]
+script = ExtResource("13_rkelq")
+profile = ExtResource("18_x4mol")
+display_name = "Полевая пушка"
+spacing = 3.0
+member_paths = Array[NodePath]([NodePath("../../PlayerFieldGun")])
+
+[node name="PlayerRifle1" parent="PlayerForces" unique_id=751288908 instance=ExtResource("19_4p3vw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.9, 0, 23.1)
 auto_use_satchel = false
 profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
 
-[node name="PlayerRifle2" parent="PlayerForces" instance=ExtResource("19_4p3vw")]
+[node name="PlayerRifle2" parent="PlayerForces" unique_id=1605359037 instance=ExtResource("19_4p3vw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.1, 0, 23.1)
 auto_use_satchel = false
 profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
 
-[node name="PlayerRifle3" parent="PlayerForces" instance=ExtResource("19_4p3vw")]
+[node name="PlayerRifle3" parent="PlayerForces" unique_id=834174360 instance=ExtResource("19_4p3vw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.3, 0, 23.1)
 auto_use_satchel = false
 profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
 
-[node name="PlayerRifle4" parent="PlayerForces" instance=ExtResource("19_4p3vw")]
+[node name="PlayerRifle4" parent="PlayerForces" unique_id=333470644 instance=ExtResource("19_4p3vw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.9, 0, 24.9)
 auto_use_satchel = false
 profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
 
-[node name="PlayerMedic" parent="PlayerForces" instance=ExtResource("19_4p3vw")]
+[node name="PlayerMedic" parent="PlayerForces" unique_id=2134476108 instance=ExtResource("19_4p3vw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.1, 0, 24.9)
 auto_use_satchel = false
 profile = ExtResource("30_medic")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
 
-[node name="PlayerGrenadier1" parent="PlayerForces" instance=ExtResource("19_4p3vw")]
+[node name="PlayerGrenadier1" parent="PlayerForces" unique_id=360743282 instance=ExtResource("19_4p3vw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.9, 0, 23.1)
 auto_use_satchel = false
 profile = ExtResource("21_tt3fe")
+max_health = 100.0
+move_speed = 4.2
+sight_range = 18.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+satchel_charges = 2
+satchel_range = 10.0
+fire_arc_degrees = 360.0
 
-[node name="PlayerGrenadier2" parent="PlayerForces" instance=ExtResource("19_4p3vw")]
+[node name="PlayerGrenadier2" parent="PlayerForces" unique_id=1031279163 instance=ExtResource("19_4p3vw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.1, 0, 23.1)
 auto_use_satchel = false
 profile = ExtResource("21_tt3fe")
+max_health = 100.0
+move_speed = 4.2
+sight_range = 18.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+satchel_charges = 2
+satchel_range = 10.0
+fire_arc_degrees = 360.0
 
-[node name="PlayerAssaultRifle1" parent="PlayerForces" instance=ExtResource("19_4p3vw")]
+[node name="PlayerAssaultRifle1" parent="PlayerForces" unique_id=1476771229 instance=ExtResource("19_4p3vw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.9, 0, 24.9)
 auto_use_satchel = false
 profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
 
-[node name="PlayerAssaultRifle2" parent="PlayerForces" instance=ExtResource("19_4p3vw")]
+[node name="PlayerAssaultRifle2" parent="PlayerForces" unique_id=1310229301 instance=ExtResource("19_4p3vw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.1, 0, 24.9)
 auto_use_satchel = false
 profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
 
-[node name="PlayerMGTeam" parent="PlayerForces" instance=ExtResource("19_4p3vw")]
+[node name="PlayerMGTeam" parent="PlayerForces" unique_id=339816934 instance=ExtResource("19_4p3vw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1, 0, 25.1)
 auto_use_satchel = false
 profile = ExtResource("23_ncfui")
+max_health = 120.0
+move_speed = 3.2
+sight_range = 24.0
+weapon_damage = 7.0
+weapon_range = 20.0
+weapon_interval = 0.16
+weapon_hit_chance = 0.4
+weapon_suppression = 5.0
+weapon_penetration = 6.0
+fire_arc_degrees = 360.0
 
-[node name="PlayerMGRifle1" parent="PlayerForces" instance=ExtResource("19_4p3vw")]
+[node name="PlayerMGRifle1" parent="PlayerForces" unique_id=368004673 instance=ExtResource("19_4p3vw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.9, 0, 25.1)
 auto_use_satchel = false
 profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
 
-[node name="PlayerMGRifle2" parent="PlayerForces" instance=ExtResource("19_4p3vw")]
+[node name="PlayerMGRifle2" parent="PlayerForces" unique_id=822222094 instance=ExtResource("19_4p3vw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1, 0, 26.9)
 auto_use_satchel = false
 profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
 
-[node name="PlayerATRifleman" parent="PlayerForces" instance=ExtResource("19_4p3vw")]
+[node name="PlayerATRifleman" parent="PlayerForces" unique_id=2047918785 instance=ExtResource("19_4p3vw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.1, 0, 25.1)
 auto_use_satchel = false
 profile = ExtResource("31_atman")
+max_health = 80.0
+move_speed = 3.6
+sight_range = 24.0
+weapon_damage = 40.0
+weapon_range = 22.0
+weapon_interval = 3.0
+weapon_hit_chance = 0.5
+weapon_suppression = 5.0
+weapon_penetration = 45.0
+fire_arc_degrees = 360.0
 
-[node name="PlayerATRifle1" parent="PlayerForces" instance=ExtResource("19_4p3vw")]
+[node name="PlayerATRifle1" parent="PlayerForces" unique_id=406784670 instance=ExtResource("19_4p3vw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.9, 0, 25.1)
 auto_use_satchel = false
 profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
 
-[node name="PlayerATRifle2" parent="PlayerForces" instance=ExtResource("19_4p3vw")]
+[node name="PlayerATRifle2" parent="PlayerForces" unique_id=2126017523 instance=ExtResource("19_4p3vw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.1, 0, 26.9)
 auto_use_satchel = false
 profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
 
-[node name="PlayerATMedic" parent="PlayerForces" instance=ExtResource("19_4p3vw")]
+[node name="PlayerATMedic" parent="PlayerForces" unique_id=1665479304 instance=ExtResource("19_4p3vw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.9, 0, 26.9)
 auto_use_satchel = false
 profile = ExtResource("30_medic")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
 
-[node name="PlayerTank" parent="PlayerForces" instance=ExtResource("24_w0yaa")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 32)
+[node name="PlayerTank" parent="PlayerForces" unique_id=1440275811 instance=ExtResource("34_tank")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 26.5)
 
-[node name="PlayerFieldGun" parent="PlayerForces" instance=ExtResource("27_fsena")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 31)
+[node name="PlayerFieldGun" parent="PlayerForces" unique_id=1440275812 instance=ExtResource("35_gun")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 26.5)
 
-[node name="PlayerTankSquad" type="Node" parent="PlayerForces/Squads" groups=["squads"]]
-script = ExtResource("13_rkelq")
-profile = ExtResource("17_wivt3")
-display_name = "Лёгкий танк"
-member_paths = Array[NodePath]([NodePath("../../PlayerTank")])
+[node name="EnemyForces" type="Node3D" parent="." unique_id=1519007839]
 
-[node name="PlayerGunSquad" type="Node" parent="PlayerForces/Squads" groups=["squads"]]
-script = ExtResource("13_rkelq")
-profile = ExtResource("18_x4mol")
-display_name = "Полевая пушка"
-member_paths = Array[NodePath]([NodePath("../../PlayerFieldGun")])
+[node name="Squads" type="Node3D" parent="EnemyForces" unique_id=1755628881]
 
-[node name="EnemyForces" type="Node3D" parent="."]
-
-[node name="Squads" type="Node3D" parent="EnemyForces"]
-
-[node name="EnemyRifleSquad" type="Node" parent="EnemyForces/Squads" groups=["squads"]]
+[node name="EnemyRifleSquad" type="Node" parent="EnemyForces/Squads" unique_id=1698549733 groups=["squads"]]
 script = ExtResource("13_rkelq")
 team = 1
 profile = ExtResource("15_po7dh")
 display_name = "Стрелковое отделение"
+spacing = 1.8
 member_paths = Array[NodePath]([NodePath("../../EnemyRifle1"), NodePath("../../EnemyRifle2"), NodePath("../../EnemyRifle3"), NodePath("../../EnemyRifle4"), NodePath("../../EnemyMedic")])
 
-[node name="EnemyAssaultSquad" type="Node" parent="EnemyForces/Squads" groups=["squads"]]
+[node name="EnemyAssaultSquad" type="Node" parent="EnemyForces/Squads" unique_id=2110312221 groups=["squads"]]
 script = ExtResource("13_rkelq")
 team = 1
 profile = ExtResource("14_nk00w")
 display_name = "Штурмовое отделение"
+spacing = 1.8
 member_paths = Array[NodePath]([NodePath("../../EnemyGrenadier1"), NodePath("../../EnemyGrenadier2"), NodePath("../../EnemyAssaultRifle1"), NodePath("../../EnemyAssaultRifle2")])
 
-[node name="EnemyMGSquad" type="Node" parent="EnemyForces/Squads" groups=["squads"]]
+[node name="EnemyMGSquad" type="Node" parent="EnemyForces/Squads" unique_id=875142556 groups=["squads"]]
 script = ExtResource("13_rkelq")
 team = 1
 profile = ExtResource("16_hvebj")
 display_name = "Пулемётное отделение"
+spacing = 1.8
 member_paths = Array[NodePath]([NodePath("../../EnemyMGTeam"), NodePath("../../EnemyMGRifle1"), NodePath("../../EnemyMGRifle2")])
 
-[node name="EnemyATSquad" type="Node" parent="EnemyForces/Squads" groups=["squads"]]
+[node name="EnemyATSquad" type="Node" parent="EnemyForces/Squads" unique_id=676589870 groups=["squads"]]
 script = ExtResource("13_rkelq")
 team = 1
 profile = ExtResource("32_atsquad")
 display_name = "Противотанковое отделение"
+spacing = 1.8
 member_paths = Array[NodePath]([NodePath("../../EnemyATRifleman"), NodePath("../../EnemyATRifle1"), NodePath("../../EnemyATRifle2"), NodePath("../../EnemyATMedic")])
 
-[node name="EnemyRifle1" parent="EnemyForces" instance=ExtResource("19_4p3vw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -25.9, 0, -23.1)
-team = 1
-profile = ExtResource("22_rfb7w")
-
-[node name="EnemyRifle2" parent="EnemyForces" instance=ExtResource("19_4p3vw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -24.1, 0, -23.1)
-team = 1
-profile = ExtResource("22_rfb7w")
-
-[node name="EnemyRifle3" parent="EnemyForces" instance=ExtResource("19_4p3vw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -22.3, 0, -23.1)
-team = 1
-profile = ExtResource("22_rfb7w")
-
-[node name="EnemyRifle4" parent="EnemyForces" instance=ExtResource("19_4p3vw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -25.9, 0, -24.9)
-team = 1
-profile = ExtResource("22_rfb7w")
-
-[node name="EnemyMedic" parent="EnemyForces" instance=ExtResource("19_4p3vw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -24.1, 0, -24.9)
-team = 1
-profile = ExtResource("30_medic")
-
-[node name="EnemyGrenadier1" parent="EnemyForces" instance=ExtResource("19_4p3vw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -9.9, 0, -23.1)
-team = 1
-profile = ExtResource("21_tt3fe")
-
-[node name="EnemyGrenadier2" parent="EnemyForces" instance=ExtResource("19_4p3vw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -8.1, 0, -23.1)
-team = 1
-profile = ExtResource("21_tt3fe")
-
-[node name="EnemyAssaultRifle1" parent="EnemyForces" instance=ExtResource("19_4p3vw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -9.9, 0, -24.9)
-team = 1
-profile = ExtResource("22_rfb7w")
-
-[node name="EnemyAssaultRifle2" parent="EnemyForces" instance=ExtResource("19_4p3vw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -8.1, 0, -24.9)
-team = 1
-profile = ExtResource("22_rfb7w")
-
-[node name="EnemyMGTeam" parent="EnemyForces" instance=ExtResource("19_4p3vw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 5.1, 0, -25.1)
-team = 1
-profile = ExtResource("23_ncfui")
-
-[node name="EnemyMGRifle1" parent="EnemyForces" instance=ExtResource("19_4p3vw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 6.9, 0, -25.1)
-team = 1
-profile = ExtResource("22_rfb7w")
-
-[node name="EnemyMGRifle2" parent="EnemyForces" instance=ExtResource("19_4p3vw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 5.1, 0, -26.9)
-team = 1
-profile = ExtResource("22_rfb7w")
-
-[node name="EnemyATRifleman" parent="EnemyForces" instance=ExtResource("19_4p3vw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 17.1, 0, -25.1)
-team = 1
-profile = ExtResource("31_atman")
-
-[node name="EnemyATRifle1" parent="EnemyForces" instance=ExtResource("19_4p3vw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 18.9, 0, -25.1)
-team = 1
-profile = ExtResource("22_rfb7w")
-
-[node name="EnemyATRifle2" parent="EnemyForces" instance=ExtResource("19_4p3vw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 17.1, 0, -26.9)
-team = 1
-profile = ExtResource("22_rfb7w")
-
-[node name="EnemyATMedic" parent="EnemyForces" instance=ExtResource("19_4p3vw")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 18.9, 0, -26.9)
-team = 1
-profile = ExtResource("30_medic")
-
-[node name="EnemyTank" parent="EnemyForces" instance=ExtResource("24_w0yaa")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, -32)
-team = 1
-
-[node name="EnemyFieldGun" parent="EnemyForces" instance=ExtResource("27_fsena")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 24, 0, -31)
-team = 1
-
-[node name="EnemyTankSquad" type="Node" parent="EnemyForces/Squads" groups=["squads"]]
+[node name="EnemyTankSquad" type="Node" parent="EnemyForces/Squads" unique_id=187235528 groups=["squads"]]
 script = ExtResource("13_rkelq")
 team = 1
 profile = ExtResource("17_wivt3")
 display_name = "Лёгкий танк"
+spacing = 4.0
 member_paths = Array[NodePath]([NodePath("../../EnemyTank")])
 
-[node name="EnemyGunSquad" type="Node" parent="EnemyForces/Squads" groups=["squads"]]
+[node name="EnemyGunSquad" type="Node" parent="EnemyForces/Squads" unique_id=1197932107 groups=["squads"]]
 script = ExtResource("13_rkelq")
 team = 1
 profile = ExtResource("18_x4mol")
 display_name = "Полевая пушка"
+spacing = 3.0
 member_paths = Array[NodePath]([NodePath("../../EnemyFieldGun")])
+
+[node name="EnemyRifle1" parent="EnemyForces" unique_id=1203884675 instance=ExtResource("19_4p3vw")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -25.9, 0, -23.1)
+team = 1
+profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
+
+[node name="EnemyRifle2" parent="EnemyForces" unique_id=336161096 instance=ExtResource("19_4p3vw")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -24.1, 0, -23.1)
+team = 1
+profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
+
+[node name="EnemyRifle3" parent="EnemyForces" unique_id=242002667 instance=ExtResource("19_4p3vw")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -22.3, 0, -23.1)
+team = 1
+profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
+
+[node name="EnemyRifle4" parent="EnemyForces" unique_id=90461689 instance=ExtResource("19_4p3vw")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -25.9, 0, -24.9)
+team = 1
+profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
+
+[node name="EnemyMedic" parent="EnemyForces" unique_id=550413126 instance=ExtResource("19_4p3vw")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -24.1, 0, -24.9)
+team = 1
+profile = ExtResource("30_medic")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
+
+[node name="EnemyGrenadier1" parent="EnemyForces" unique_id=2125935080 instance=ExtResource("19_4p3vw")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -9.9, 0, -23.1)
+team = 1
+profile = ExtResource("21_tt3fe")
+max_health = 100.0
+move_speed = 4.2
+sight_range = 18.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+satchel_charges = 2
+satchel_range = 10.0
+fire_arc_degrees = 360.0
+
+[node name="EnemyGrenadier2" parent="EnemyForces" unique_id=461883910 instance=ExtResource("19_4p3vw")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -8.1, 0, -23.1)
+team = 1
+profile = ExtResource("21_tt3fe")
+max_health = 100.0
+move_speed = 4.2
+sight_range = 18.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+satchel_charges = 2
+satchel_range = 10.0
+fire_arc_degrees = 360.0
+
+[node name="EnemyAssaultRifle1" parent="EnemyForces" unique_id=376192585 instance=ExtResource("19_4p3vw")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -9.9, 0, -24.9)
+team = 1
+profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
+
+[node name="EnemyAssaultRifle2" parent="EnemyForces" unique_id=714882532 instance=ExtResource("19_4p3vw")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -8.1, 0, -24.9)
+team = 1
+profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
+
+[node name="EnemyMGTeam" parent="EnemyForces" unique_id=775876679 instance=ExtResource("19_4p3vw")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 5.1, 0, -25.1)
+team = 1
+profile = ExtResource("23_ncfui")
+max_health = 120.0
+move_speed = 3.2
+sight_range = 24.0
+weapon_damage = 7.0
+weapon_range = 20.0
+weapon_interval = 0.16
+weapon_hit_chance = 0.4
+weapon_suppression = 5.0
+weapon_penetration = 6.0
+fire_arc_degrees = 360.0
+
+[node name="EnemyMGRifle1" parent="EnemyForces" unique_id=1964576108 instance=ExtResource("19_4p3vw")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 6.9, 0, -25.1)
+team = 1
+profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
+
+[node name="EnemyMGRifle2" parent="EnemyForces" unique_id=1858054443 instance=ExtResource("19_4p3vw")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 5.1, 0, -26.9)
+team = 1
+profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
+
+[node name="EnemyATRifleman" parent="EnemyForces" unique_id=1272302410 instance=ExtResource("19_4p3vw")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 17.1, 0, -25.1)
+team = 1
+profile = ExtResource("31_atman")
+max_health = 80.0
+move_speed = 3.6
+sight_range = 24.0
+weapon_damage = 40.0
+weapon_range = 22.0
+weapon_interval = 3.0
+weapon_hit_chance = 0.5
+weapon_suppression = 5.0
+weapon_penetration = 45.0
+fire_arc_degrees = 360.0
+
+[node name="EnemyATRifle1" parent="EnemyForces" unique_id=915607514 instance=ExtResource("19_4p3vw")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 18.9, 0, -25.1)
+team = 1
+profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
+
+[node name="EnemyATRifle2" parent="EnemyForces" unique_id=1731315744 instance=ExtResource("19_4p3vw")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 17.1, 0, -26.9)
+team = 1
+profile = ExtResource("22_rfb7w")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
+
+[node name="EnemyATMedic" parent="EnemyForces" unique_id=1936578353 instance=ExtResource("19_4p3vw")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 18.9, 0, -26.9)
+team = 1
+profile = ExtResource("30_medic")
+max_health = 100.0
+move_speed = 4.0
+sight_range = 30.0
+weapon_damage = 24.0
+weapon_range = 18.0
+weapon_interval = 1.1
+weapon_hit_chance = 0.65
+weapon_suppression = 6.0
+weapon_penetration = 8.0
+fire_arc_degrees = 360.0
+
+[node name="EnemyTank" parent="EnemyForces" unique_id=1440275813 instance=ExtResource("34_tank")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 10, 0, -26.5)
+team = 1
+
+[node name="EnemyFieldGun" parent="EnemyForces" unique_id=1440275814 instance=ExtResource("35_gun")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -10, 0, -26.5)
+team = 1

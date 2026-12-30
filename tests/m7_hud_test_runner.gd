@@ -256,7 +256,7 @@ func _check_squad_hud() -> void:
 	var rows: Array[String] = hud.get_roster_rows_text()
 	_check(rows.size() == 6, "SquadArena: 6 текстов строк ленты")
 	var joined: String = " | ".join(rows)
-	_check("Штурмовое отделение 4/4" in joined, "Лента: «Штурмовое отделение 4/4»")
+	_check("Штурмовое 4/4" in joined, "Лента: «Штурмовое 4/4» (короткое имя)")
 	_check("Лёгкий танк 1/1" in joined, "Лента: «Лёгкий танк 1/1»")
 	var row_zero: Panel = hud.get_node_or_null(^"Roster/SquadRow0") as Panel
 	_check(row_zero != null, "Лента: строка HUD/Roster/SquadRow0")
@@ -296,7 +296,8 @@ func _check_squad_hud() -> void:
 			"Карточка отряда: состав по ролям"
 		)
 		_check("Связки: 4" in card and "Дым: 2" in card, "Карточка отряда: заряды")
-		_check("Лечение:" in card, "Карточка отряда: лечение")
+		# Карточка узкая (по ширине мини-карты): нулевое лечение не показываем.
+		_check(not ("Лечение:" in card), "Карточка отряда: нулевое лечение скрыто")
 		selection.clear_selection()
 		hud.refresh_now()
 
@@ -353,7 +354,7 @@ func _check_roster() -> void:
 	await get_tree().process_frame
 	hud.refresh_now()
 	var rows: Array[String] = hud.get_roster_rows_text()
-	_check(_has_row(rows, "Штурмовое отделение 3/4"), "Лента: потери обновили строку (3/4)")
+	_check(_has_row(rows, "Штурмовое 3/4"), "Лента: потери обновили строку (3/4)")
 	_check("Бойцы: 17/18" in hud.get_status_text(), "Статус: сводка учитывает потерю (17/18)")
 	_check("Свои: 17" in hud.get_status_text(), "Статус: счётчик своих 17")
 
@@ -364,7 +365,7 @@ func _check_roster() -> void:
 	hud.refresh_now()
 	_check(hud.get_roster_row_count() == 5, "Лента: погибший отряд убран (5 строк)")
 	rows = hud.get_roster_rows_text()
-	_check(not _has_row_prefix(rows, "Штурмовое отделение"), "Лента: имени погибшего отряда нет")
+	_check(not _has_row_prefix(rows, "Штурмовое"), "Лента: имени погибшего отряда нет")
 	_check("Отряды: 5/6" in hud.get_status_text(), "Статус: «Отряды: 5/6» после гибели")
 	_check("Бойцы: 14/18" in hud.get_status_text(), "Статус: «Бойцы: 14/18» после гибели")
 	_check(not hud.is_roster_row_selected(hud.get_roster_row_index(squad_a)), "Лента: у погибшего нет строки")

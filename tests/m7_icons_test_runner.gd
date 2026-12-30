@@ -219,7 +219,8 @@ func _check_markers() -> void:
 	_check(marker.get_child_count() == 1, "У маркера один дочерний узел")
 	_check(sprite != null and marker.get_child(0) == sprite, "Маркер = Node3D + один Sprite3D")
 	_check(marker.get_child_count() + 1 == 2, "На отряд два узла")
-	_check(sprite.billboard == BaseMaterial3D.BILLBOARD_FIXED_Y, "Спрайт — billboard FIXED_Y")
+	# Владелец 2026-12-30: при взгляде сверху знак должен доворачиваться к камере.
+	_check(sprite.billboard == BaseMaterial3D.BILLBOARD_ENABLED, "Спрайт — полный billboard")
 	_check(sprite.no_depth_test, "Спрайт рисуется сквозь модели (no_depth_test)")
 	_check(not sprite.shaded, "Спрайт без освещения (shaded = false)")
 	_check(sprite.fixed_size, "Спрайт постоянного экранного размера (fixed_size)")

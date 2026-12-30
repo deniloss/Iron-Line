@@ -15,9 +15,9 @@ const HEIGHT_INFANTRY: float = 2.8
 ## Высота знака над якорем: танк (крупная модель).
 const HEIGHT_VEHICLE: float = 3.8
 ## Размер текстуры в метрах на пиксель. `fixed_size` масштабирует квад на глубину,
-## поэтому 48×60 px держатся на экране: 60 px × 0,0014 м × 1,303 (FOV 75°) × 540 =
-## ≈ 60 px при 1080p.
-const PIXEL_SIZE: float = 0.0014
+## поэтому 48×60 px держатся на экране: 60 px × 0,000933 м × 1,303 (FOV 75°) × 540 =
+## ≈ 40 px при 1080p (в 1,5 раза меньше прежнего).
+const PIXEL_SIZE: float = 0.000933
 ## Порог скрытия при близком зуме, м: на `≤ 8` маркер прячется.
 const ZOOM_HIDE_AT: float = 8.0
 ## Порог возврата, м: на `≥ 9` маркер снова виден (гистерезис, чтобы не мигал).
@@ -106,7 +106,8 @@ func _build_sprite() -> void:
 		return
 	_sprite = Sprite3D.new()
 	_sprite.name = "Icon"
-	_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	# Полный billboard: при взгляде сверху знак доворачивается к камере, а не встаёт ребром.
+	_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_sprite.no_depth_test = true
 	_sprite.shaded = false
 	_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
