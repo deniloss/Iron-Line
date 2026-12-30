@@ -34,7 +34,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton):
 		return
 	var mouse: InputEventMouseButton = event
+	# Alt+ПКМ — орбита камеры RTSCamera; приказ движения по этой комбинации не ставится.
 	if mouse.button_index != MOUSE_BUTTON_RIGHT or not mouse.is_action_pressed(order_action):
+		return
+	if mouse.alt_pressed:
 		return
 
 	var point: Variant = ground_point(mouse.position)

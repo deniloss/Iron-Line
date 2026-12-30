@@ -609,10 +609,11 @@ func _check_combat_arena() -> void:
 		and is_equal_approx(ground_box.size.z, 120.0),
 		"Коллизия земли увеличена вместе с картой"
 	)
-	var rig: CameraRig = arena.get_node_or_null(^"CameraRig") as CameraRig
+	var camera: RTSCamera = arena.get_node_or_null(^"RTSCamera") as RTSCamera
 	_check(
-		rig != null and is_equal_approx(rig.zoom_distance_max, 60.0),
-		"Камера может отъехать и осмотреть увеличенную карту"
+		camera != null and camera.process_mode == Node.PROCESS_MODE_ALWAYS
+		and camera.max_zoom_backward >= 49.0,
+		"RTSCamera на арене, работает на паузе и может отъехать осмотреть карту"
 	)
 
 	var tracers: TracerView = arena.get_node_or_null(^"TracerView") as TracerView

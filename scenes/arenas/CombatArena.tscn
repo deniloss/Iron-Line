@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dhmktopatd7ag"]
 
 [ext_resource type="Script" uid="uid://e08hg82ef6ow" path="res://scenes/arenas/combat_arena.gd" id="1_arena"]
-[ext_resource type="Script" uid="uid://dg0wixifmtbfq" path="res://systems/camera_rig.gd" id="2_camera"]
+[ext_resource type="PackedScene" uid="uid://qtgwo6th3ixu" path="res://addons/rts_camera_3d/rts_camera.tscn" id="2_camera"]
 [ext_resource type="Script" uid="uid://bywllhaoffb5a" path="res://systems/selection_controller.gd" id="3_selection"]
 [ext_resource type="Script" uid="uid://i0xuixx73sng" path="res://ui/selection_box.gd" id="4_box"]
 [ext_resource type="PackedScene" path="res://scenes/entities/Unit.tscn" id="5_unit_scene"]
@@ -173,10 +173,10 @@ script = ExtResource("8_route")
 [node name="TracerView" type="MeshInstance3D" parent="." unique_id=1208404115]
 script = ExtResource("10_tracers")
 
-[node name="CameraRig" type="Node3D" parent="." unique_id=284371902]
-script = ExtResource("2_camera")
-
-[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=1318573270]
+[node name="RTSCamera" parent="." unique_id=1318573270 instance=ExtResource("2_camera")]
+position = Vector3(0, 11.468, 8.03)
+default_rotation_x = -55.0
+max_zoom_backward = 49.0
 
 [node name="SelectionController" type="Node" parent="." unique_id=1373802033]
 script = ExtResource("3_selection")

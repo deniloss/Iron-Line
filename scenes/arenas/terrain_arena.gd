@@ -2,7 +2,6 @@ extends Node3D
 ## M8.5: терраин-арена на карте владельца `demo_map.tscn` (Terrain3D + 4 здания).
 ## Юниты, отряды, стенки и контроллеры лежат в TerrainArena.tscn статически — видны
 ## и правятся во вьюпорте/инспекторе. Этот скрипт при старте только:
-## - переносит камеру на бой и отключает старую CameraRig карты;
 ## - добавляет зданиям карты коллизию слоя 4 (AABB мешей) и CoverSource(0.8);
 ## - строит StaticBody3D по сетке высот для навмеша (коллайдер Terrain3D — не узел сцены),
 ##   переносит NavigationRegion3D в ноль и связывает контроллеры.
@@ -13,8 +12,6 @@ const NAV_AREA: AABB = AABB(Vector3(-175.0, 0.0, 425.0), Vector3(95.0, 0.0, 90.0
 const NAV_STEP: float = 2.0
 ## Качество зданий-укрытий при автоматическом «низком луче».
 const BUILDING_QUALITY: float = 0.8
-const CAMERA_CENTER: Vector3 = Vector3(-135.0, 0.0, 469.0)
-
 var _map: Node3D = null
 var _terrain: Node = null
 var _nav_region: NavigationRegion3D = null
@@ -34,7 +31,6 @@ func _ready() -> void:
 		return
 	_terrain = _map.get_node_or_null(^"Terrain3D")
 	TerrainProbe.set_terrain(_terrain)
-	_setup_camera()
 	_setup_buildings()
 	_build_terrain_nav_collider()
 	# Группы, записанные в .tscn, PackedScene при пересохранении мог потерять —
@@ -70,20 +66,9 @@ func _link_controllers() -> void:
 		ai.units_root = self
 
 
-func _setup_camera() -> void:
-	var old_rig: Node = _map.get_node_or_null(^"CameraRig")
-	if old_rig != null:
-		old_rig.queue_free()
-	var rig: CameraRig = _map.get_node_or_null(^"CameraRig2") as CameraRig
-	if rig != null:
-		rig.global_position = CAMERA_CENTER
-		rig.zoom_distance = 46.0
-		rig.zoom_distance_max = 70.0
-
-
 func _is_map_prop(node: Node) -> bool:
 	var excluded: Array[String] = [
-		"Terrain3D", "NavigationRegion3D", "CameraRig", "CameraRig2", "DirectionalLight3D",
+		"Terrain3D", "NavigationRegion3D", "RTSCamera", "DirectionalLight3D",
 	]
 	return excluded.has(String(node.name)) or node.get_script() != null
 

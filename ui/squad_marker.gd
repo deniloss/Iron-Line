@@ -2,8 +2,8 @@ class_name SquadMarker
 extends Node3D
 ## M7: маркер отряда — ровно два узла (Node3D + один Sprite3D) и один draw call.
 ## Плашка с знаком типа и полосой `alive_count / initial_count` (это не HP), висит над
-## якорем отряда. `no_depth_test` рисует значок сквозь модели, поэтому при близком
-## зуме маркер скрывается с гистерезисом (≤ 8 м скрыт, ≥ 9 м виден); без камеры
+## якорем отряда. `no_depth_test` рисует значок сквозь модели, поэтому при близкой
+## камере RTSCamera маркер скрывается с гистерезисом (≤ 8 м скрыт, ≥ 9 м виден); без камеры
 ## (headless, тесты) он виден.
 ##
 ## Слой — `Always` (следует за камерой/зумом), сам маркер только читает `Squad`:
@@ -29,7 +29,6 @@ var squad: Squad = null
 
 var _sprite: Sprite3D
 var _atlas: SquadIconAtlas
-var _camera_rig: CameraRig
 var _initial_count: int = 1
 var _last_alive: int = -1
 var _zoom_hidden: bool = false
@@ -134,7 +133,6 @@ func _bind() -> void:
 		EventBus.squad_destroyed.connect(_on_squad_destroyed)
 	if not EventBus.match_ended.is_connected(_on_match_ended):
 		EventBus.match_ended.connect(_on_match_ended)
-	_camera_rig = _find_camera_rig()
 	_last_alive = -1
 	refresh_now()
 
@@ -166,12 +164,15 @@ func _refresh_texture(alive: int) -> void:
 	_sprite.texture = _atlas.get_texture(type, side, alive, _initial_count)
 
 
-## Порог зума с гистерезисом. Без камеры (headless) маркер видим.
+## Порог близости камеры к маркеру с гистерезисом. Без RTSCamera (headless) маркер видим.
 func _update_zoom() -> void:
-	if _camera_rig == null or not is_instance_valid(_camera_rig):
+	var camera: RTSCamera = null
+	if is_inside_tree():
+		camera = get_viewport().get_camera_3d() as RTSCamera
+	if camera == null or not is_instance_valid(camera):
 		_zoom_hidden = false
 		return
-	var distance: float = _camera_rig.zoom_distance
+	var distance: float = camera.global_position.distance_to(global_position)
 	if _zoom_hidden:
 		if distance >= ZOOM_SHOW_AT:
 			_zoom_hidden = false
@@ -182,17 +183,6 @@ func _update_zoom() -> void:
 func _apply_visibility() -> void:
 	var has_squad: bool = squad != null and is_instance_valid(squad)
 	visible = has_squad and not (_destroyed or _match_ended or _squad_hidden or _zoom_hidden)
-
-
-## Камера своей арены: ближайший предок с прямым ребёнком `CameraRig`.
-func _find_camera_rig() -> CameraRig:
-	var node: Node = get_parent()
-	while node != null:
-		var rig: CameraRig = node.get_node_or_null(^"CameraRig") as CameraRig
-		if rig != null:
-			return rig
-		node = node.get_parent()
-	return null
 
 
 func _on_visibility_changed(is_visible_to_player: bool) -> void:

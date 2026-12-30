@@ -409,8 +409,8 @@ func _check_squad_arena() -> void:
 	_player_squad_teams_ok(raw_squads, raw)
 
 	_check(raw.get_node_or_null(^"NavigationRegion3D") is NavigationBaker, "SquadArena: NavigationRegion3D с автопечью в .tscn")
-	_check(raw.get_node_or_null(^"CameraRig") is CameraRig, "SquadArena: CameraRig в .tscn")
-	_check(raw.get_node_or_null(^"CameraRig/Camera3D") is Camera3D, "SquadArena: Camera3D в .tscn")
+	_check(raw.get_node_or_null(^"RTSCamera") is RTSCamera, "SquadArena: RTSCamera в .tscn")
+	_check(raw.get_node_or_null(^"RTSCamera") is Camera3D, "SquadArena: камера — Camera3D в .tscn")
 	_check(raw.get_node_or_null(^"SelectionController") is SelectionController, "SquadArena: SelectionController в .tscn")
 	_check(raw.get_node_or_null(^"OrderController") is OrderController, "SquadArena: OrderController в .tscn")
 	_check(raw.get_node_or_null(^"RouteView") is RouteView, "SquadArena: RouteView в .tscn")

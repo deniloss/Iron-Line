@@ -411,7 +411,11 @@ func _check_arena_scene() -> void:
 		and navigation.navigation_mesh.get_vertices().size() > 0,
 		"Навигационная сетка арены испеклась"
 	)
-	_check(arena.get_node_or_null(^"CameraRig") is CameraRig, "На арене есть камера")
+	_check(
+		arena.get_node_or_null(^"RTSCamera") is RTSCamera
+		and arena.get_node_or_null(^"RTSCamera").process_mode == Node.PROCESS_MODE_ALWAYS,
+		"На арене есть RTSCamera в режиме Always"
+	)
 	_check(arena.get_node_or_null(^"SelectionController") is SelectionController, "На арене есть выделение")
 	_check(arena.get_node_or_null(^"OrderController") is OrderController, "На арене есть приказы движения")
 	_check(arena.get_node_or_null(^"RouteView") is RouteView, "На арене есть линия маршрута")

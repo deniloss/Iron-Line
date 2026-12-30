@@ -54,32 +54,41 @@ func _run() -> void:
 func _test_scene_file(packed: PackedScene) -> void:
 	var state: SceneState = packed.get_state()
 	var names: Array[String] = []
-	var instances: Array[String] = []
 	var cover_points: int = 0
 	for index: int in state.get_node_count():
 		var node_name: String = String(state.get_node_name(index))
 		names.append(node_name)
-		if state.get_node_instance(index) != null:
-			instances.append(node_name)
 		if node_name.begins_with("Cover") and node_name.length() == 7:
 			cover_points += 1
 	for required: String in [
 		"WorldEnvironment", "Sun", "Terrain3D", "FieldWorks", "BarbedWire", "Sandbags",
 		"Village", "CoverPoints", "PlayerFront", "EnemyFront", "NavigationRegion3D",
-		"CameraRig",
+		"RTSCamera",
 	]:
 		_check(names.has(required), "WW1Map.tscn: узел %s лежит в сцене статически" % required)
-	_check(instances.size() == 6, "WW1Map.tscn: 6 домов-инстансов в сцене (найдено %d)" % instances.size())
+	var houses: int = 0
+	for house_name: String in [
+		"PlayerFarmhouse0", "PlayerFarmhouse1", "PlayerBarn",
+		"EnemyFarmhouse0", "EnemyBarn", "EnemyFarmhouse1",
+	]:
+		if names.has(house_name):
+			houses += 1
+	_check(houses == 6, "WW1Map.tscn: 6 домов в сцене (найдено %d)" % houses)
 	_check(cover_points == 50, "WW1Map.tscn: 50 точек укрытия в сцене (найдено %d)" % cover_points)
-	# Группа `navmesh_source` должна стоять у домов прямо в файле: печь навмеша
-	# идёт по группе, и рантайм-добавление группы — уже подстраховка.
-	var in_group: int = 0
-	for index: int in state.get_node_count():
-		if state.get_node_instance(index) == null:
-			continue
-		if state.get_node_groups(index).has("navmesh_source"):
-			in_group += 1
-	_check(in_group == 6, "WW1Map.tscn: у 6 домов в файле есть группа navmesh_source (найдено %d)" % in_group)
+	# Группа `navmesh_source` объявлена в самих сценах домов: для инстанса в родительской
+	# сцене SceneState группы под-сцены не показывает, поэтому проверяем файлы домов.
+	var house_groups_ok: bool = true
+	for house_path: String in ["res://scenes/props/WW1Farmhouse.tscn", "res://scenes/props/WW1Barn.tscn"]:
+		var house_packed: PackedScene = load(house_path) as PackedScene
+		var has_group: bool = false
+		if house_packed != null:
+			var house_state: SceneState = house_packed.get_state()
+			for index: int in house_state.get_node_count():
+				if house_state.get_node_groups(index).has("navmesh_source"):
+					has_group = true
+					break
+		house_groups_ok = house_groups_ok and has_group
+	_check(house_groups_ok, "Сцены домов объявляют группу navmesh_source в файле")
 
 
 # --- рельеф ------------------------------------------------------------------

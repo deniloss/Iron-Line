@@ -36,8 +36,8 @@
 | `simulation/terrain_probe.gd` | M8: `TerrainProbe` — высота/нормаль/склон над Terrain3D (без него 0/UP), `build_nav_mesh(aabb, step)` — сетка высот |
 | `simulation/armor_facing.gd` | `ArmorFacing`: зоны `FRONT/SIDE/REAR/TRACKS`, сравнение брони с пробитием, рикошет; `FRONT_RICOCHET_CHANCE = 0.25` |
 | `autoload/game_state.gd` | Тактическая пауза и скорость времени (`is_paused`, `toggle_pause`, `set_time_scale`), сброс/рестарт матча (`reset_for_new_match`, `restart_match`), действие `R` |
-| `autoload/event_bus.gd` | Сигналы: `pause_changed`, `selection_changed`, `orders_changed`, `time_scale_changed`, `shot_fired`, `shot_visual_requested`, `shot_impacted`, `unit_damaged`, `unit_died`, `satchel_used`, `smoke_deployed`, `command_feedback`, `match_ended`, `squad_selection_changed`, `squad_destroyed`, `squad_orders_changed` |
-| `data/squad_profile.gd`, `data/squads/*.tres` | `SquadProfile`: id, display_name, kind, состав `members: Array[UnitProfile]`, spacing, route_clearance; 4 пехотных типа + танк + пушка |
+| `autoload/event_bus.gd` | Сигналы: `pause_changed`, `selection_changed`, `orders_changed`, `time_scale_changed`, `shot_fired`, `shot_visual_requested`, `shot_impacted`, `unit_damaged`, `unit_died`, `satchel_used`, `smoke_deployed`, `command_feedback`, `match_ended`, `squad_selection_changed`, `squad_destroyed`, `squad_orders_changed`, `trench_progressed` |
+| `systems/squad_profile.gd`, `data/squads/*.tres` | `SquadProfile`: id, display_name, kind, состав `members: Array[UnitProfile]`, spacing, route_clearance; 4 пехотных типа + танк + пушка |
 | `data/units/medic.tres`, `grenadier.tres`, `at_rifleman.tres`, `data/weapons/at_rifle.tres` | Роли S2: медик (2 комплекта), гренадёр, ПТ-стрелок и ПТ-ружьё (pen 45) |
 | `data/smoke_profile.gd`, `data/smokes/assault_smoke.tres` | `SmokeProfile`: заряды, дальность броска, радиус/высота/длительность облака |
 | `entities/unit.gd` | `Unit`: сторона, выделение, движение по собственному маршруту (`_path`, допуск прибытия, антизастревание), бой, здоровье, подавление, `mobility`, броня, связки, ручные `throw_smoke`/`use_satchel_nearby`, `auto_use_satchel`, `SightRangeRing`, `FireArc`; группа `Характеристики` — прокси-поля профиля (copy-on-write), группа `Движение` — `route_clearance`, `route_rounding`, `arrival_radius`; runtime `squad`, `slot_index`, `speed_cap`, `last_order_skipped`, `medic_charges_left`, спасение медиком; очередь «летящих» выстрелов (урон по прилёту); M8: `get_cover_protection`, `_flying_cover`, `is_prone`/`_tick_prone`, `entrench_progress`/`_tick_entrench`, гравитация на Terrain3D |
@@ -51,7 +51,7 @@
 | `scenes/entities/Unit.tscn` | Юнит: капсула, коллизия, кольцо выделения; профиль задаётся в сцене-арене |
 | `scenes/entities/Tank.tscn`, `FieldGun.tscn`, `SmokeCloud.tscn` | Сцены-заготовки M3: танк, полевая пушка, дым; меши и коллизии лежат в сценах (видны в редакторе) |
 | `scenes/entities/Obstacle.tscn` | Препятствие: куб 2×1.5×2 с коллизией, слой 4 `cover_hard` |
-| `systems/camera_rig.gd` | `CameraRig`: движение WASD, зум колесом и жестами тачпада (PanGesture/MagnifyGesture, до 60), работает на паузе (`Always`) |
+| `addons/rts_camera_3d/rts_camera.gd`, `rts_camera.tscn` | `RTSCamera` — единственная камера проекта: WASD/стрелки, колесо с зумом к курсору, Q/E, орбита `Alt+ПКМ`, СКМ — панорамирование; `Always`, `current = true`; действия `move_*`/`rotate_*`/`sprint` заданы в `project.godot` |
 | `systems/squad.gd` | `Squad` (`@tool`, Node): члены по `member_paths`, стабильные слоты, один маршрут якоря (`get_display_route`), очередь приказов, потери, pace, сторож застревания, видимость (`is_visible_to_player`, `visibility_changed`) |
 | `systems/squad_visibility.gd` | `SquadVisibility`: провайдер видимости отрядов для тумана войны (по умолчанию все видимы) |
 | `systems/squad_profile.gd` | `SquadProfile` (Resource): состав отряда, spacing, route_clearance, kind |
@@ -66,17 +66,17 @@
 | `systems/enemy_ai_controller.gd` | `EnemyAIController`: простой ИИ — танк в центр, пехота на фланги, остановка в радиусе оружия; отрядные приказы для отрядов, старый путь для юнитов без squad |
 | `ui/frontline_hud.gd` | `FrontlineHUD` (узел `HUD`, единый для арен): верхняя полоса с паузой/скоростью, таймер боя, мини-карта-заглушка, лента своих отрядов, карточки выделения, сообщения/подсказки, результат; создаёт рамку `HUD/SelectionBox`; `HUD/PauseLabel` |
 | `ui/squad_icon_atlas.gd` | `SquadIconAtlas`: процедурные текстуры-заглушки иконок отрядов (6 типов, сторона, полоса живых) |
-| `ui/squad_marker.gd` | `SquadMarker`: иконка над отрядом (Sprite3D, billboard, поверх слоёв), полоса `alive/initial`, скрытие по зуму и видимости |
+| `ui/squad_marker.gd` | `SquadMarker`: иконка над отрядом (Sprite3D, billboard, поверх слоёв), полоса `alive/initial`, скрытие при близкой `RTSCamera` и по видимости |
 | `ui/squad_marker_layer.gd` | `SquadMarkerLayer`: слой маркеров арены, обновление полос и скрытие по туману |
 | `scenes/main.tscn` | Сцена-обёртка: инстансит `FrontlineArena` под именем узла `CombatArena`; используется M0-проверкой |
-| `scenes/arenas/FrontlineArena.tscn`, `scenes/arenas/frontline_arena.gd` | Играбельная арена M4: окружение и 12 юнитов лежат в `.tscn` и видны в редакторе; камера, контроллеры, навигация, ИИ и HUD добавляются в `_ready`; сценарий 6×6, ручные способности |
+| `scenes/arenas/FrontlineArena.tscn`, `scenes/arenas/frontline_arena.gd` | Играбельная арена M4: окружение и 12 юнитов лежат в `.tscn` и видны в редакторе; `RTSCamera`, контроллеры, навигация, ИИ и HUD добавляются в `_ready`; сценарий 6×6, ручные способности |
 | `scenes/arenas/CombatArena.tscn`, `scenes/arenas/combat_arena.gd` | Прежняя боевая песочница M2–M3: поле 120×120, укрытия, трассеры, HUD; сохранена для проверок M2 |
-| `scenes/arenas/TerrainArena.tscn`, `scenes/arenas/terrain_arena.gd` | M8.5: арена на карте владельца — инстансит `demo_map.tscn` (Terrain3D + 4 здания); **статические узлы .tscn** (видны во вьюпорте): 32 юнита, 8 Squad (4 отряда на сторону), 2 стенки с `CoverPointNode`, TrenchLayer, HUD, контроллеры; код только связывает контроллеры и строит производную физику — зданиям коллизия слоя 4 + `CoverSource(0.8)`, сетка высот навмеша; `F6`, главная сцена пока не она |
+| `scenes/arenas/TerrainArena.tscn`, `scenes/arenas/terrain_arena.gd` | M8.5: арена на карте владельца — инстансит `demo_map.tscn` (Terrain3D + 4 здания, `RTSCamera` — статический узел карты); **статические узлы .tscn** (видны во вьюпорте): 32 юнита, 8 Squad (4 отряда на сторону), 2 стенки с `CoverPointNode`, TrenchLayer, HUD, контроллеры; код только связывает контроллеры и строит производную физику — зданиям коллизия слоя 4 + `CoverSource(0.8)`, сетка высот навмеша; `F6`, главная сцена пока не она |
 | `systems/trench_layer.gd` | M8: `TrenchLayer` — `CoverPoint` окопа (на 0.35), 2 MultiMeshInstance3D (бруствер + земля), сохранение после ухода, лимит 40, нормаль к ближайшему врагу |
-| `scenes/arenas/WW1Map.tscn`, `scenes/arenas/ww1_map.gd` | Карта «WW1 Trench» 256×256 м: Terrain3D (окопы с бруствером 0.6 м, 90 воронок, гребень в ничейной земле), 4 полосы проволоки, 1464 мешка бруствера (2 слитые сетки = 2 draw calls), 6 домов, 50 `CoverPointNode`; навмеш по сетке высот (2761 полигон); статические узлы `.tscn`, код только сетка высот навмеша |
+| `scenes/arenas/WW1Map.tscn`, `scenes/arenas/ww1_map.gd` | Карта «WW1 Trench» 256×256 м: Terrain3D (окопы с бруствером 0.6 м, 90 воронок, гребень в ничейной земле), 4 полосы проволоки, 1464 мешка бруствера (2 слитые сетки = 2 draw calls), 6 домов, 50 `CoverPointNode`; навмеш по сетке высот (2761 полигон); статические узлы `.tscn`, включая `RTSCamera`; код только сетка высот навмеша |
 | `scenes/props/WW1Farmhouse.tscn`, `scenes/props/WW1Barn.tscn` | Дома карты (примитивы): слой `cover_hard` (4), группа `navmesh_source`, `CoverSource` (0.8 / 0.6) |
-| `tools/ww1_map_generator.gd`, `tools/generate_ww1_map.gd` | Детерминированный генератор карты: рельеф (noise + окопы + воронки + площадки), слитые сетки проволоки и мешков, ассеты рельефа, запись `WW1Map.tscn` |
-| `terrain_data_ww1/`, `generated/` | Данные рельефа карты (регион 256×256, шаг 1 м) и сгенерированные ассеты (`ww1_wire.res`, `ww1_sandbags.res`, `ww1_terrain_assets.tres`) |
+| `tools/ww1_map_generator.gd`, `tools/generate_ww1_map.gd` | Детерминированный генератор карты: рельеф (noise + окопы + воронки + площадки), слитые сетки проволоки и мешков, ассеты рельефа, запись `WW1Map.tscn` с `RTSCamera` |
+| `terrain_data_ww1/`, `generated/` | Данные рельефа карты (регион 256×256, шаг 1 м) и сгенерированные ассеты (`ww1_wire.res`, `ww1_sandbags.res`, `ww1_terrain_assets.tres`, `ww1_ground_mud_normal.res`) |
 | `assets/generated/ww1_ground_mud.png` | Тайл-текстура земли карты (албедо рельефа Terrain3D) |
 | `tests/ww1_map_test_runner.tscn` (+`.gd`) | Проверки карты «WW1 Trench»: окоп-укрытие настоящими лучами, проволока и мешки, дома, навмеш и пути — 61 |
 | `docs/reports/2026-12-30-ww1-karta.md` | Отчёт: генерация карты, правки `TerrainProbe`/`CoverSystem`, допущения и непроверенное |
@@ -105,6 +105,7 @@
 | `docs/M7_DESIGN.md` | Проект дизайна M7 «Читаемость боя» (трассеры, иконки отрядов, единый HUD) — ждёт вердикта владельца |
 | `docs/reports/2026-12-29-m6-otryady.md` | Отчёт M6: отряды S1–S3, роли, тесты, отступления |
 | `docs/reports/2026-12-30-m7-chitaemost.md` | Отчёт M7: трассеры с уроном по прилёту, иконки, единый HUD, тесты |
+| `docs/reports/2026-12-31-rts-camera.md` | Отчёт: полный переход на `RTSCamera`, правки ввода/паузы/маркеров, тесты и доки |
 
 Папки `data/` и `simulation/` заведены в M2, `perf/` — в M5, `data/squads/` — в M6,
 `tools/`, `generated/`, `terrain_data_ww1/`, `scenes/props/` — карта «WW1 Trench» (2026-12-30).

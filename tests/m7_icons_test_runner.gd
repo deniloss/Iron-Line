@@ -194,13 +194,18 @@ func _check_icons() -> void:
 # --- SquadMarkerTest --------------------------------------------------------
 
 
+func _set_rt_s_camera_distance(camera: RTSCamera, marker: SquadMarker, distance: float) -> void:
+	camera.global_position = marker.global_position + Vector3(0.0, 0.0, distance)
+
+
 func _check_markers() -> void:
 	print("SquadMarkerTest")
 	var root: Node3D = _make_root("MarkerRoot")
-	var rig: CameraRig = CameraRig.new()
-	rig.name = "CameraRig"
-	rig.zoom_distance = 14.0
-	root.add_child(rig)
+	var camera: RTSCamera = RTSCamera.new()
+	camera.name = "RTSCamera"
+	camera.pan_on_screen_edge = false
+	camera.position = Vector3(0.0, 0.0, 14.0)
+	root.add_child(camera)
 	var profile: SquadProfile = load(ASSAULT_PROFILE_PATH) as SquadProfile
 	var squad: Squad = _make_squad(root, profile, Unit.Team.PLAYER, Vector3.ZERO, "MarkerSquad")
 	var layer: SquadMarkerLayer = SquadMarkerLayer.new()
@@ -239,23 +244,23 @@ func _check_markers() -> void:
 
 	var expected: Vector3 = squad.anchor + Vector3.UP * SquadMarker.HEIGHT_INFANTRY
 	_check(marker.position.is_equal_approx(expected), "Маркер стоит над якорем на 2,8 м")
-	_check(marker.is_visible_in_tree(), "При обзоре 14 м маркер виден")
+	_check(marker.is_visible_in_tree(), "При камере примерно в 14 м маркер виден")
 	_check(is_equal_approx(marker.get_bar_fraction(), 1.0), "Полоса 4/4 — 100 %")
 
-	# Порог зума с гистерезисом: ≤ 8 скрыт, ≥ 9 виден.
-	rig.zoom_distance = 8.0
+	# Порог близости камеры с гистерезисом: ≤ 8 м скрыт, ≥ 9 м виден.
+	_set_rt_s_camera_distance(camera, marker, 8.0)
 	marker.refresh_now()
-	_check(marker.is_zoom_hidden() and not marker.visible, "Зум ≤ 8 м — маркер скрыт")
-	rig.zoom_distance = 8.5
+	_check(marker.is_zoom_hidden() and not marker.visible, "Камера ≤ 8 м — маркер скрыт")
+	_set_rt_s_camera_distance(camera, marker, 8.5)
 	marker.refresh_now()
 	_check(marker.is_zoom_hidden(), "8,5 м после скрытия — гистерезис держит скрытым")
-	rig.zoom_distance = 9.0
+	_set_rt_s_camera_distance(camera, marker, 9.0)
 	marker.refresh_now()
-	_check(not marker.is_zoom_hidden() and marker.visible, "Зум ≥ 9 м — маркер снова виден")
-	rig.zoom_distance = 8.5
+	_check(not marker.is_zoom_hidden() and marker.visible, "Камера ≥ 9 м — маркер снова виден")
+	_set_rt_s_camera_distance(camera, marker, 8.5)
 	marker.refresh_now()
 	_check(not marker.is_zoom_hidden(), "8,5 м после возврата — гистерезис держит видимым")
-	rig.zoom_distance = 14.0
+	_set_rt_s_camera_distance(camera, marker, 14.0)
 	marker.refresh_now()
 
 	# Полоса по потерям и освобождение по гибели отряда.

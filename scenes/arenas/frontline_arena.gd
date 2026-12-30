@@ -277,12 +277,12 @@ func _solid_material(color: Color) -> StandardMaterial3D:
 
 
 func _build_controls_and_camera() -> void:
-	var camera_rig: CameraRig = CameraRig.new()
-	camera_rig.name = "CameraRig"
-	camera_rig.zoom_distance = 36.0
-	camera_rig.zoom_distance_max = 60.0
-	camera_rig.pitch_degrees = 55.0
-	add_child(camera_rig)
+	var camera: RTSCamera = RTSCamera.new()
+	camera.name = "RTSCamera"
+	camera.position = Vector3(0.0, 29.489, 20.649)
+	camera.default_rotation_x = -55.0
+	camera.max_zoom_backward = 49.0
+	add_child(camera)
 
 	var selection: SelectionController = SelectionController.new()
 	selection.name = "SelectionController"

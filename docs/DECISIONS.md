@@ -347,3 +347,23 @@
   физика (коллизии зданий, сетка высот навмеша) и камера. Тест terrain читает SceneState.
   В `SquadArena` владелец добавил второй танк (19 своих, 7 отрядов) — счётчики M6/M7
   обновлены; исправлен относительный путь `light_tank_squad.tres` в `ext_resource`.
+
+## DR-025 — полный переход на RTSCamera
+
+- **Статус:** принято владельцем 2026-12-30. `CameraRig` удалён; единственная камера
+  проекта — `RTSCamera` из `addons/rts_camera_3d`. Отчёт —
+  `docs/reports/2026-12-31-rts-camera.md`.
+- **Причина:** владельца устраивает функциональность аддона из коробки, а два парка
+  камер — лишняя поддержка. DR-018 (жесты тачпада) остаётся историей; вместе с
+  `CameraRig` удалены и эти жесты.
+- **Правки под контракт проекта:** `process_mode = Always` и `current = true` в `_ready`;
+  орбита — `Alt+ПКМ` (обычная ПКМ — `order_move`; `OrderController` игнорирует Alt+ПКМ);
+  Q/E — поворот. Действия `move_forward/backward/left/right`, `rotate_left/right`,
+  `sprint` прописаны в `project.godot`; в `rts_camera.tscn` исправлен UID скрипта.
+- **Арены:** `RTSCamera` стоит в `TestArena`, `CombatArena`, `SquadArena`, `demo_map`
+  (карта `TerrainArena`), `WW1Map`; во `FrontlineArena` создаётся в `_ready`.
+  `tools/ww1_map_generator.gd` пишет `RTSCamera`; `terrain_arena.gd` камеру не трогает.
+- **Маркеры:** `SquadMarker` скрывается по расстоянию до активной `RTSCamera` (≤ 8 м —
+  скрыт, ≥ 9 м — видим), а не по `zoom_distance`.
+- **Совместимость:** M1 — 91 проверка, M2/M4/M6/M7 icons/M8 terrain/WW1 — без изменений
+  числа проверок, всё зелёное; всего 1357 проверок.

@@ -2,7 +2,7 @@ extends Node
 ## Headless-проверки M1, шаг 1 — камера. Запуск:
 ## godot --headless --path . res://tests/m1_test_runner.tscn
 
-const CAMERA_SCRIPT_PATH: String = "res://systems/camera_rig.gd"
+const CAMERA_SCRIPT_PATH: String = "res://addons/rts_camera_3d/rts_camera.gd"
 const UNIT_SCRIPT_PATH: String = "res://entities/unit.gd"
 const SELECTION_SCRIPT_PATH: String = "res://systems/selection_controller.gd"
 const SELECTION_BOX_SCRIPT_PATH: String = "res://ui/selection_box.gd"
@@ -14,20 +14,19 @@ const TIME_SCALE_ACTIONS: Array[StringName] = [
 	&"time_scale_3",
 ]
 const MOVE_ACTIONS: Array[StringName] = [
-	&"camera_forward",
-	&"camera_back",
-	&"camera_left",
-	&"camera_right",
+	&"move_forward",
+	&"move_backward",
+	&"move_left",
+	&"move_right",
 ]
-const ZOOM_ACTIONS: Array[StringName] = [
-	&"camera_zoom_in",
-	&"camera_zoom_out",
+const ROTATE_ACTIONS: Array[StringName] = [
+	&"rotate_left",
+	&"rotate_right",
 ]
 
 var _checks: int = 0
 var _failures: int = 0
-var _rig: Node3D
-var _camera: Camera3D
+var _rts_camera: RTSCamera = null
 var _controller: Node
 var _units: Array[Node3D] = []
 var _test_camera: Camera3D
@@ -45,14 +44,14 @@ func _ready() -> void:
 
 func _run() -> void:
 	_check_input_actions()
-	await _create_rig()
-	_check_rig_structure()
-	_check_movement()
-	_check_zoom()
-	_check_trackpad_zoom()
+	await _create_rts_camera()
+	_check_camera_contract()
+	_check_camera_rotation_actions()
+	_check_camera_orbit_binding()
+	_check_camera_wheel_zoom()
 	await _check_move_on_pause()
-	if _rig != null:
-		_rig.queue_free()
+	if _rts_camera != null:
+		_rts_camera.queue_free()
 	await get_tree().process_frame
 	await _create_selection_scene()
 	await _check_selection()
@@ -69,189 +68,168 @@ func _run() -> void:
 func _check_input_actions() -> void:
 	for action: StringName in MOVE_ACTIONS:
 		_check(InputMap.has_action(action), "В input map есть действие %s" % action)
-	for action: StringName in ZOOM_ACTIONS:
+	for action: StringName in ROTATE_ACTIONS:
 		_check(InputMap.has_action(action), "В input map есть действие %s" % action)
+	_check(InputMap.has_action(&"sprint"), "В input map есть действие sprint")
 	_check(InputMap.has_action(&"select"), "В input map есть действие select")
+	_check(
+		not InputMap.has_action(&"camera_forward") and not InputMap.has_action(&"camera_zoom_in"),
+		"Старые действия CameraRig убраны из input map"
+	)
 
 
-func _create_rig() -> void:
+func _create_rts_camera() -> void:
 	var script: GDScript = load(CAMERA_SCRIPT_PATH) as GDScript
-	_check(script != null, "Скрипт камеры загружается")
+	_check(script != null, "Скрипт RTSCamera загружается")
 	if script == null:
 		return
 
-	_rig = script.new() as Node3D
-	_check(_rig != null, "CameraRig создаётся из скрипта")
-	if _rig == null:
+	_rts_camera = script.new() as RTSCamera
+	_check(_rts_camera != null, "RTSCamera создаётся из скрипта аддона")
+	if _rts_camera == null:
 		return
 
-	add_child(_rig)
+	_rts_camera.position = Vector3(0.0, 20.0, 20.0)
+	_rts_camera.pan_on_screen_edge = false
+	add_child(_rts_camera)
 	await get_tree().process_frame
-	_camera = _rig.get_node_or_null(^"Camera3D") as Camera3D
 
 
-func _check_rig_structure() -> void:
-	if _rig == null:
-		_check(false, "Риг камеры доступен")
+func _check_camera_contract() -> void:
+	if _rts_camera == null:
+		_check(false, "RTSCamera доступна")
 		return
 
-	_check(_rig.process_mode == Node.PROCESS_MODE_ALWAYS, "Риг работает в режиме Always")
-	_check(_camera != null, "У рига есть дочерняя Camera3D")
-	if _camera == null:
+	_check(_rts_camera.process_mode == Node.PROCESS_MODE_ALWAYS, "RTSCamera работает в режиме Always")
+	_check(_rts_camera.current, "RTSCamera становится активной камерой")
+	_check(_rts_camera.position.y > 0.0, "Камера стоит выше земли")
+	_check(_rts_camera.rotation.x < 0.0, "Камера смотрит вниз")
+
+
+func _check_camera_rotation_actions() -> void:
+	if _rts_camera == null:
+		_check(false, "RTSCamera доступна")
 		return
 
-	_check(_camera.current, "Камера рига активна")
-	_check(_camera.position.y > 0.0, "Камера стоит выше рига")
-	_check(_camera.rotation.x < 0.0, "Камера смотрит вниз")
-	_check(
-		is_equal_approx(_camera.position.length(), float(_rig.get("zoom_distance"))),
-		"Дистанция камеры равна zoom_distance"
-	)
+	_rts_camera.rotation_degrees = Vector3.ZERO
+	Input.action_press(&"rotate_left")
+	_rts_camera.call("_handle_rotation", 0.5)
+	Input.action_release(&"rotate_left")
+	_check(_rts_camera.rotation.y > 0.01, "rotate_left вращает камеру")
+
+	_rts_camera.rotation_degrees = Vector3.ZERO
+	Input.action_press(&"rotate_right")
+	_rts_camera.call("_handle_rotation", 0.5)
+	Input.action_release(&"rotate_right")
+	_check(_rts_camera.rotation.y < -0.01, "rotate_right вращает камеру")
+	_rts_camera.rotation_degrees = Vector3(_rts_camera.default_rotation_x, 0.0, 0.0)
 
 
-func _check_movement() -> void:
-	if _rig == null:
-		_check(false, "Риг камеры доступен")
+func _check_camera_orbit_binding() -> void:
+	if _rts_camera == null:
+		_check(false, "RTSCamera доступна")
 		return
 
-	var speed: float = float(_rig.get("move_speed"))
-	var delta: float = 0.5
+	_rts_camera.rotation_degrees = Vector3(_rts_camera.default_rotation_x, 0.0, 0.0)
+	var start_yaw: float = _rts_camera.rotation.y
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.relative = Vector2(24.0, 0.0)
 
-	_rig.global_position = Vector3.ZERO
-	_rig.call("apply_move", Vector2(0.0, 1.0), delta)
-	var forward_position: Vector3 = _rig.global_position
+	var plain_right: InputEventMouseButton = InputEventMouseButton.new()
+	plain_right.button_index = MOUSE_BUTTON_RIGHT
+	plain_right.pressed = true
+	plain_right.alt_pressed = false
+	_rts_camera.call("_unhandled_input", plain_right)
+	_rts_camera.call("_unhandled_input", motion)
 	_check(
-		is_equal_approx(forward_position.z, -speed * delta) and is_zero_approx(forward_position.x),
-		"Ввод вперёд двигает риг по -Z на move_speed * delta"
+		is_equal_approx(_rts_camera.rotation.y, start_yaw),
+		"ПКМ без Alt не вращает камеру (это приказ движения)"
 	)
 
-	_rig.global_position = Vector3.ZERO
-	_rig.call("apply_move", Vector2(1.0, 0.0), delta)
+	var alt_right: InputEventMouseButton = InputEventMouseButton.new()
+	alt_right.button_index = MOUSE_BUTTON_RIGHT
+	alt_right.pressed = true
+	alt_right.alt_pressed = true
+	_rts_camera.call("_unhandled_input", alt_right)
+	var yaw_before_orbit: float = _rts_camera.rotation.y
+	_rts_camera.call("_unhandled_input", motion)
+	_check(not is_equal_approx(_rts_camera.rotation.y, yaw_before_orbit), "Alt+ПКМ вращает камеру")
+
+	var release: InputEventMouseButton = InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_RIGHT
+	release.pressed = false
+	_rts_camera.call("_unhandled_input", release)
+	var yaw_after_release: float = _rts_camera.rotation.y
+	_rts_camera.call("_unhandled_input", motion)
 	_check(
-		is_equal_approx(_rig.global_position.x, speed * delta),
-		"Ввод вправо двигает риг по +X"
+		is_equal_approx(_rts_camera.rotation.y, yaw_after_release),
+		"Отпускание ПКМ останавливает орбиту"
 	)
-
-	_rig.global_position = Vector3.ZERO
-	_rig.call("apply_move", Vector2(1.0, 1.0), delta)
-	_check(
-		is_equal_approx(_rig.global_position.length(), speed * delta),
-		"Диагональ не быстрее одиночного ввода"
-	)
-
-	_rig.global_position = Vector3.ZERO
-	_rig.call("apply_move", Vector2.ZERO, delta)
-	_check(_rig.global_position.is_zero_approx(), "Без ввода риг стоит на месте")
-
-	_rig.global_position = Vector3.ZERO
+	_rts_camera.rotation_degrees = Vector3(_rts_camera.default_rotation_x, 0.0, 0.0)
 
 
-func _check_zoom() -> void:
-	if _rig == null:
-		_check(false, "Риг камеры доступен")
+func _check_camera_wheel_zoom() -> void:
+	if _rts_camera == null:
+		_check(false, "RTSCamera доступна")
 		return
 
-	var min_distance: float = float(_rig.get("zoom_distance_min"))
-	var max_distance: float = float(_rig.get("zoom_distance_max"))
+	_rts_camera.zoom_to_mouse = false
+	_rts_camera.zoom_smoothness = 10.0
+	_rts_camera.max_zoom_backward = 30.0
+	_rts_camera.position = Vector3(0.0, 20.0, 20.0)
+	_rts_camera.rotation_degrees = Vector3(_rts_camera.default_rotation_x, 0.0, 0.0)
+
+	_rts_camera.call("_unhandled_input", _wheel_event(MOUSE_BUTTON_WHEEL_UP))
+	_rts_camera.call("_process", 0.1)
+	var after_up: float = _rts_camera.position.y
+	_check(after_up < 20.0, "Колесо вверх приближает камеру")
+	_rts_camera.call("_process", 0.1)
+
+	_rts_camera.call("_unhandled_input", _wheel_event(MOUSE_BUTTON_WHEEL_DOWN))
+	_rts_camera.call("_process", 0.1)
+	_check(_rts_camera.position.y > after_up, "Колесо вниз отдаляет камеру")
+	_rts_camera.call("_process", 0.1)
 
 	for _i: int in 40:
-		_rig.call("zoom_in")
+		_rts_camera.call("_unhandled_input", _wheel_event(MOUSE_BUTTON_WHEEL_DOWN))
+		_rts_camera.call("_process", 0.1)
 	_check(
-		is_equal_approx(float(_rig.get("zoom_distance")), min_distance),
-		"zoom_in упирается в минимальную дистанцию"
+		_rts_camera.position.y <= _rts_camera.max_zoom_backward + 0.01,
+		"Зум упирается в max_zoom_backward"
 	)
-	if _camera != null:
-		_check(
-			is_equal_approx(_camera.position.length(), min_distance),
-			"Камера подтягивается к ригу при zoom_in"
-		)
-
-	for _i: int in 40:
-		_rig.call("zoom_out")
-	_check(
-		is_equal_approx(float(_rig.get("zoom_distance")), max_distance),
-		"zoom_out упирается в максимальную дистанцию"
-	)
-	if _camera != null:
-		_check(
-			is_equal_approx(_camera.position.length(), max_distance),
-			"Камера отъезжает от рига при zoom_out"
-		)
+	_rts_camera.zoom_to_mouse = true
 
 
-## Жесты тачпада macOS: PanGesture — прокрутка двумя пальцами, MagnifyGesture — щипок.
-## События подаются прямо в обработчик: окно headless не доставляет жесты через вьюпорт.
-func _check_trackpad_zoom() -> void:
-	if _rig == null:
-		_check(false, "Риг камеры доступен")
-		return
-
-	_rig.call("_set_zoom_distance", 30.0)
-	var before: float = float(_rig.get("zoom_distance"))
-	var pan_up: InputEventPanGesture = InputEventPanGesture.new()
-	pan_up.delta = Vector2(0.0, -2.0)
-	_rig.call("_unhandled_input", pan_up)
-	var after_pan_up: float = float(_rig.get("zoom_distance"))
-	_check(after_pan_up < before, "Прокрутка тачпада вверх приближает камеру")
-
-	var pan_down: InputEventPanGesture = InputEventPanGesture.new()
-	pan_down.delta = Vector2(0.0, 4.0)
-	_rig.call("_unhandled_input", pan_down)
-	var after_pan_down: float = float(_rig.get("zoom_distance"))
-	_check(after_pan_down > after_pan_up, "Прокрутка тачпада вниз отдаляет камеру")
-
-	var before_horizontal: float = float(_rig.get("zoom_distance"))
-	var pan_sideways: InputEventPanGesture = InputEventPanGesture.new()
-	pan_sideways.delta = Vector2(5.0, 0.0)
-	_rig.call("_unhandled_input", pan_sideways)
-	_check(
-		is_equal_approx(float(_rig.get("zoom_distance")), before_horizontal),
-		"Горизонтальная прокрутка тачпада не меняет зум"
-	)
-
-	_rig.call("_set_zoom_distance", 30.0)
-	var pinch_out: InputEventMagnifyGesture = InputEventMagnifyGesture.new()
-	pinch_out.factor = 1.5
-	_rig.call("_unhandled_input", pinch_out)
-	var after_pinch_out: float = float(_rig.get("zoom_distance"))
-	_check(after_pinch_out < 30.0, "Щипок двумя пальцами приближает камеру")
-
-	var pinch_in: InputEventMagnifyGesture = InputEventMagnifyGesture.new()
-	pinch_in.factor = 0.5
-	_rig.call("_unhandled_input", pinch_in)
-	_check(
-		float(_rig.get("zoom_distance")) > after_pinch_out,
-		"Обратный щипок двумя пальцами отдаляет камеру"
-	)
+func _wheel_event(button: MouseButton) -> InputEventMouseButton:
+	var event: InputEventMouseButton = InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = true
+	return event
 
 
 func _check_move_on_pause() -> void:
-	if _rig == null:
-		_check(false, "Риг камеры доступен")
+	if _rts_camera == null:
+		_check(false, "RTSCamera доступна")
 		return
 
 	GameState.set_paused(true)
-	var start: Vector3 = _rig.global_position
-	var press: InputEventAction = InputEventAction.new()
-	press.action = &"camera_forward"
-	press.pressed = true
-	Input.parse_input_event(press)
+	var start: Vector3 = _rts_camera.global_position
+	Input.action_press(&"move_forward")
+	_rts_camera.call("_update_movement_direction")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var moved: bool = _rig.global_position.z < start.z
+	var moved: bool = _rts_camera.global_position.z < start.z
 
-	var release: InputEventAction = InputEventAction.new()
-	release.action = &"camera_forward"
-	release.pressed = false
-	Input.parse_input_event(release)
+	Input.action_release(&"move_forward")
+	_rts_camera.call("_update_movement_direction")
 	await get_tree().process_frame
 
-	_check(moved, "На паузе камера двигается по camera_forward")
+	_check(moved, "На паузе камера двигается по move_forward")
 	_check(GameState.is_paused, "Проверка паузы не сняла паузу")
 
 	GameState.set_paused(false)
-	_rig.global_position = Vector3.ZERO
+	_rts_camera.global_position = Vector3.ZERO
 
 
 func _create_selection_scene() -> void:

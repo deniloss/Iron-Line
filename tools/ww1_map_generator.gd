@@ -30,6 +30,9 @@ const SANDBAG_MESH_PATH: String = "res://generated/ww1_sandbags.res"
 ## рисуется «шахматкой» (проверено прогоном сцены).
 const ASSETS_PATH: String = "res://generated/ww1_terrain_assets.tres"
 const GROUND_TEXTURE_PATH: String = "res://assets/generated/ww1_ground_mud.png"
+## Нормаль — отдельный ресурс, а не под-ресурс `.tres`: Terrain3D иначе пишет
+## предупреждение о текстуре, вшитой в сцену/ресурс.
+const NORMAL_TEXTURE_PATH: String = "res://generated/ww1_ground_mud_normal.res"
 const SCENE_PATH: String = "res://scenes/arenas/WW1Map.tscn"
 const SEED: int = 19160425
 
@@ -496,6 +499,7 @@ func _write_terrain_assets() -> void:
 	texture.name = "ww1_ground_mud"
 	texture.albedo_color = Color(0.92, 0.88, 0.84)
 	texture.albedo_texture = load(GROUND_TEXTURE_PATH)
+	texture.normal_texture = load(NORMAL_TEXTURE_PATH) as Texture2D
 	texture.uv_scale = 0.12
 	var textures: Array[Terrain3DTextureAsset] = [texture]
 	var assets: Terrain3DAssets = Terrain3DAssets.new()
@@ -540,7 +544,7 @@ func _write_scene() -> void:
 	lines.append("")
 	lines.append("[ext_resource type=\"Script\" path=\"res://scenes/arenas/ww1_map.gd\" id=\"1_map\"]")
 	lines.append("[ext_resource type=\"Script\" path=\"res://systems/navigation_baker.gd\" id=\"2_nav\"]")
-	lines.append("[ext_resource type=\"Script\" path=\"res://systems/camera_rig.gd\" id=\"3_rig\"]")
+	lines.append("[ext_resource type=\"PackedScene\" path=\"res://addons/rts_camera_3d/rts_camera.tscn\" id=\"11_cam\"]")
 	lines.append("[ext_resource type=\"Script\" path=\"res://entities/cover_point_node.gd\" id=\"4_cover\"]")
 	lines.append("[ext_resource type=\"PackedScene\" path=\"res://scenes/props/WW1Farmhouse.tscn\" id=\"5_farm\"]")
 	lines.append("[ext_resource type=\"PackedScene\" path=\"res://scenes/props/WW1Barn.tscn\" id=\"6_barn\"]")
@@ -645,14 +649,12 @@ func _write_scene() -> void:
 	lines.append("navigation_mesh = SubResource(\"NavMesh\")")
 	lines.append("script = ExtResource(\"2_nav\")")
 	lines.append("")
-	lines.append("[node name=\"CameraRig\" type=\"Node3D\" parent=\".\"]")
-	lines.append("transform = %s" % _xform_text(_xform(Vector3(128.0, 0.0, 130.0), 0.0)))
-	lines.append("script = ExtResource(\"3_rig\")")
-	lines.append("zoom_distance_max = 160.0")
-	lines.append("zoom_distance = 85.0")
-	lines.append("pitch_degrees = 50.0")
-	lines.append("")
-	lines.append("[node name=\"Camera3D\" type=\"Camera3D\" parent=\"CameraRig\"]")
+	# Позиция и поворот — та же камера, что сохранена в WW1Map.tscn (решение владельца:
+	# проект полностью на RTSCamera). Генератор больше не возвращает CameraRig.
+	lines.append("[node name=\"RTSCamera\" parent=\".\" instance=ExtResource(\"11_cam\")]")
+	lines.append("transform = %s" % _xform_text(
+		_xform(Vector3(101.29013, 14.277841, 49.933754), 170.69)
+	))
 	lines.append("")
 	var file: FileAccess = FileAccess.open(SCENE_PATH, FileAccess.WRITE)
 	if file == null:

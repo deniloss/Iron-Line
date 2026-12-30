@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" uid="uid://bbpemmwiymssf" path="res://assets/textures/packed grass_.png" id="2_5mav4"]
 [ext_resource type="PackedScene" uid="uid://u53ydlfpkt07" path="res://assets/city/buildings/nyc_brownstone_bay_w105_now.fbx" id="3_5mav4"]
-[ext_resource type="Script" uid="uid://dg0wixifmtbfq" path="res://systems/camera_rig.gd" id="3_48nx7"]
+[ext_resource type="PackedScene" uid="uid://qtgwo6th3ixu" path="res://addons/rts_camera_3d/rts_camera.tscn" id="10_rtscam"]
 [ext_resource type="PackedScene" uid="uid://5q456615opil" path="res://assets/city/buildings/nyc_loft_canopy_w120_now.fbx" id="4_48nx7"]
 [ext_resource type="PackedScene" uid="uid://wipnl65hn62k" path="res://assets/city/buildings/nyc_warehouse_brickwh_w240_now.fbx" id="5_5mav4"]
 [ext_resource type="PackedScene" uid="uid://c40rt70jrwb4s" path="res://assets/city/buildings/nyc_corner12_beaux_l_w120_now.fbx" id="5_u1lrx"]
@@ -80,11 +80,6 @@ light_color = Color(0.9797332, 1, 0.58771014, 1)
 light_energy = 1.54
 sky_mode = 1
 
-[node name="CameraRig" type="Node3D" parent="." unique_id=599118600]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -115.35808, 19.040237, 418.13614)
-script = ExtResource("3_48nx7")
-metadata/_custom_type_script = "uid://dg0wixifmtbfq"
-
 [node name="Terrain3D" type="Terrain3D" parent="." unique_id=279209359]
 debug_level = 2
 data_directory = "res://terrain_data/"
@@ -113,11 +108,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74.64032, 0, 440.77054)
 navigation_mesh = SubResource("NavigationMesh_tg2dd")
 script = ExtResource("7_6gu2k")
 
-[node name="CameraRig2" type="Node3D" parent="." unique_id=1989337177]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74.64032, 0, 440.77054)
-script = ExtResource("3_48nx7")
-zoom_distance_max = 70.0
-zoom_distance = 46.0
-
-[node name="Camera3D" type="Camera3D" parent="CameraRig2" unique_id=14211133]
-transform = Transform3D(-0.75990057, 0, 0.6500393, 0, 1, 0, -0.6500393, 0, -0.75990057, 0, 23.447357, 0)
+[node name="RTSCamera" parent="." unique_id=14211133 instance=ExtResource("10_rtscam")]
+position = Vector3(-135, 37.681, 495.385)
+default_rotation_x = -55.0
+max_zoom_backward = 58.0
