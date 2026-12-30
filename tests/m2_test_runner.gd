@@ -211,6 +211,9 @@ func _check_los_blocks_fire() -> void:
 			break
 	_check(fired, "После исчезновения стены стрелок открывает огонь")
 	_check(shooter.target == target, "Целью выбран видимый противник")
+	# M7: урон приходит по прилёту трассера (≤ 0,175 с), а не в кадре выстрела.
+	for _i: int in 15:
+		await get_tree().physics_frame
 	_check(target.health < target.max_health, "Попадание снимает здоровье")
 	await _clear_units()
 
@@ -347,6 +350,9 @@ func _check_suppression_from_fire() -> void:
 		not shooter.last_shot_hit and is_equal_approx(target.health, target.max_health),
 		"Промах не снимает здоровье"
 	)
+	# M7: подавление начисляется по прилёту трассера (4 м → 0,025 с).
+	for _i: int in 8:
+		await get_tree().physics_frame
 	_check(
 		is_equal_approx(target.suppression, 20.0),
 		"Выстрел начисляет подавление даже при промахе"
@@ -458,11 +464,6 @@ func _check_firing_and_tracer() -> void:
 		shots.size() >= 1 and shots[0][0] == shooter and shots[0][1] == target,
 		"shot_fired сообщает стрелка и цель"
 	)
-	_check(
-		shooter.last_shot_hit
-		and is_equal_approx(target.health, target.max_health - weapon.damage),
-		"Попадание снимает урон оружия"
-	)
 	_check(tracer_view.get_active_count() > 0, "Выстрел создаёт трассер")
 	# Меш пересобирается отложенно (один раз за физический кадр) — ждём сборку.
 	await get_tree().physics_frame
@@ -471,6 +472,14 @@ func _check_firing_and_tracer() -> void:
 	_check(
 		tracer_mesh != null and tracer_mesh.get_surface_count() > 0,
 		"Трассер нарисован в ImmediateMesh"
+	)
+	# M7: урон приходит по прилёту трассера (4 м → 0,025 с), а не в кадре выстрела.
+	for _i: int in 8:
+		await get_tree().physics_frame
+	_check(
+		shooter.last_shot_hit
+		and is_equal_approx(target.health, target.max_health - weapon.damage),
+		"Попадание снимает урон оружия"
 	)
 
 	GameState.set_paused(true)

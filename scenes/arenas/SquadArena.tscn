@@ -32,6 +32,7 @@
 [ext_resource type="Resource" path="res://data/units/medic.tres" id="30_medic"]
 [ext_resource type="Resource" path="res://data/units/at_rifleman.tres" id="31_atman"]
 [ext_resource type="Resource" path="res://data/squads/at_rifle_squad.tres" id="32_atsquad"]
+[ext_resource type="Script" path="res://ui/squad_marker_layer.gd" id="33_marker"]
 
 [sub_resource type="Environment" id="Environment_yo0qj"]
 background_mode = 1
@@ -136,6 +137,10 @@ script = ExtResource("5_ky0sd")
 
 [node name="TracerView" type="MeshInstance3D" parent="." unique_id=2029905411]
 script = ExtResource("6_kt23b")
+
+[node name="SquadMarkerLayer" type="Node3D" parent="."]
+process_mode = 3
+script = ExtResource("33_marker")
 
 [node name="SelectionController" type="Node" parent="." unique_id=746496056]
 script = ExtResource("7_5qplu")

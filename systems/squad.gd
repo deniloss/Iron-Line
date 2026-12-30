@@ -111,6 +111,10 @@ var _formation_column: bool = false
 ## S3: счётчик ручных clear_orders — по нему OrderController отбрасывает
 ## отложенные задачи, устаревшие к моменту раздачи.
 var _clear_serial: int = 0
+## M7: провайдер тумана войны (BL-017). `null` — все отряды видимы (поведение M7).
+var _visibility_provider: SquadVisibility = null
+## M7: кеш видимости для игрока; меняется только в `refresh_visibility`.
+var _visible_to_player: bool = true
 
 
 func _ready() -> void:
@@ -122,6 +126,7 @@ func _ready() -> void:
 	add_to_group(GROUP_SQUADS)
 	_load_members_if_needed()
 	_bind_members()
+	refresh_visibility()
 	if not EventBus.unit_died.is_connected(_on_unit_died):
 		EventBus.unit_died.connect(_on_unit_died)
 
@@ -176,6 +181,32 @@ func _process(delta: float) -> void:
 
 func is_alive() -> bool:
 	return alive_count > 0
+
+
+## M7 / BL-017: видимость отряда для игрока изменилась. Локальный сигнал (не EventBus):
+## маркер, лента и карточка подписаны на свой отряд и не ищут ничего по группам.
+signal visibility_changed(is_visible_to_player: bool)
+
+
+## M7: поставить провайдера тумана войны и сразу пересчитать кеш.
+func set_visibility_provider(provider: SquadVisibility) -> void:
+	_visibility_provider = provider
+	refresh_visibility()
+
+
+## M7: пересчитать видимость по провайдеру. Кеш меняется только по факту смены,
+## сигнал уходит один раз на переход — опроса каждый кадр нет.
+func refresh_visibility() -> void:
+	var next: bool = _resolve_visibility()
+	if next == _visible_to_player:
+		return
+	_visible_to_player = next
+	visibility_changed.emit(_visible_to_player)
+
+
+## M7: виден ли отряд игроку (кеш). Свои отряды видимы всегда.
+func is_visible_to_player() -> bool:
+	return _visible_to_player
 
 
 ## Имя для карточки HUD: `display_name` сцены, иначе имя из профиля.
@@ -467,6 +498,15 @@ func _count_alive() -> int:
 		if unit != null and is_instance_valid(unit) and unit.is_alive():
 			count += 1
 	return count
+
+
+## M7: свои отряды не скрываются никогда; чужие решает провайдер (по умолчанию видимы).
+func _resolve_visibility() -> bool:
+	if team == Unit.Team.PLAYER:
+		return true
+	if _visibility_provider == null:
+		return true
+	return _visibility_provider.is_visible(self)
 
 
 ## Один маршрут якоря по всей очереди: каждая нога — от конца предыдущей.

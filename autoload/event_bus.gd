@@ -13,6 +13,15 @@ signal squad_destroyed(squad: Squad)
 signal squad_orders_changed(squad: Squad)
 signal time_scale_changed(scale: float)
 signal shot_fired(shooter: Unit, target: Unit, from_position: Vector3, to_position: Vector3)
+## M7: визуальный полёт трассера. `to` — уже итоговая точка прилёта (hit — снимок
+## прицела, miss — земля рядом/пролёт рядом, обрезанная преградой), `travel_time` — секунды.
+signal shot_visual_requested(
+	shooter: Unit, target: Unit, from_position: Vector3, to_position: Vector3,
+	hit: bool, travel_time: float
+)
+## M7: трассер прилетел. Урон/подавление к этому моменту уже применены (если цель жива).
+## `point` — точка прилёта для будущих эффектов на земле.
+signal shot_impacted(shooter: Unit, target: Unit, point: Vector3, hit: bool)
 signal unit_damaged(unit: Unit, amount: float)
 signal unit_died(unit: Unit)
 signal satchel_used(user: Unit, target: Unit)

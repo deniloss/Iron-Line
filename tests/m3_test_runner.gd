@@ -457,6 +457,9 @@ func _check_armor_shot_pipeline() -> void:
 			fired = true
 			break
 	_check(fired, "Стрелок открывает огонь по борту танка в зоне видимости")
+	# M7: бронепроверка и урон приходят по прилёту трассера (5 м → 0,031 с).
+	for _i: int in 8:
+		await get_tree().physics_frame
 	_check(tank.last_hit_zone == ArmorFacing.Zone.SIDE, "Выстрел сбоку проходит броневую проверку SIDE")
 	_check(
 		is_equal_approx(tank.health, tank.max_health - 100.0),
@@ -482,6 +485,8 @@ func _check_armor_shot_pipeline() -> void:
 			low_fired = true
 			break
 	_check(low_fired, "Слабое оружие всё же стреляет по бронированной цели")
+	for _i: int in 8:
+		await get_tree().physics_frame
 	_check(low_tank.last_hit_zone == ArmorFacing.Zone.SIDE, "Слабый выстрел сбоку определён как SIDE")
 	_check(
 		is_equal_approx(low_tank.health, low_tank.max_health)

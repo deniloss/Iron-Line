@@ -226,6 +226,13 @@ var _progress_anchor: Vector3 = Vector3.ZERO
 var _stuck_strikes: int = 0
 var _satchel_scan_timer: float = 0.0
 var _health_bar: HealthBar
+## M7: «летящие» выстрелы. Урон и подавление применяются по прилёту трассера,
+## а не в момент выстрела. Параллельные массивы вместо словарей: запись выстрела
+## не аллоцирует объекты, а тик раз в физкадр идёт по уже выделенным слотам.
+var _flying_targets: Array[Unit] = []
+var _flying_times: PackedFloat32Array = PackedFloat32Array()
+var _flying_hits: PackedByteArray = PackedByteArray()
+var _flying_points: PackedVector3Array = PackedVector3Array()
 
 
 func _sync_profile_references() -> void:
@@ -348,6 +355,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	# Прилёты тикают даже у погибшего стрелка: пуля, выпущенная до смерти, ещё летит.
+	if not _flying_times.is_empty():
+		_tick_flying_shots(delta)
 	if _dead:
 		return
 	_tick_suppression(delta)
@@ -872,16 +882,79 @@ func _flat_distance_to(other: Unit) -> float:
 func _fire_at(enemy: Unit) -> void:
 	_fire_cooldown = maxf(_weapon.shot_interval, 0.01)
 	shots_fired += 1
+	# Бросок попадания остаётся единственным и в момент выстрела — это источник истины.
 	var hit: bool = _rng.randf() < get_hit_chance()
 	last_shot_hit = hit
-	EventBus.shot_fired.emit(self, enemy, get_eye_position(), enemy.get_target_point())
-	if hit:
-		enemy.take_damage(_weapon.damage, self)
-	enemy.add_suppression(_weapon.suppression)
+	var from_position: Vector3 = get_eye_position()
+	var aim: Vector3 = enemy.get_target_point()
+	var impact: Vector3 = ShotGeometry.resolve_impact(
+		get_world_3d(), from_position, aim, enemy.global_position, hit, shots_fired
+	)
+	var flight_time: float = ShotGeometry.travel_time(from_position, impact)
+	EventBus.shot_visual_requested.emit(
+		self, enemy, from_position, impact, hit, flight_time
+	)
+	# Legacy-сигнал M2: те же 4 аргумента, что и раньше; `to` — снимок прицела.
+	EventBus.shot_fired.emit(self, enemy, from_position, aim)
+	_queue_flying_shot(enemy, flight_time, hit, impact)
+
+
+## Кладёт выстрел в очередь «летящих»: урон/подавление ждут прилёта.
+func _queue_flying_shot(victim: Unit, flight_time: float, hit: bool, point: Vector3) -> void:
+	_flying_targets.append(victim)
+	_flying_times.append(flight_time)
+	_flying_hits.append(1 if hit else 0)
+	_flying_points.append(point)
+
+
+## Тик прилётов. Цель могла умереть/исчезнуть — тогда урон не применяется,
+## но событие прилёта публикуется: на точку позже лягут эффекты на земле.
+func _tick_flying_shots(delta: float) -> void:
+	var index: int = 0
+	while index < _flying_times.size():
+		var time_left: float = _flying_times[index] - delta
+		if time_left > 0.0:
+			_flying_times[index] = time_left
+			index += 1
+			continue
+		var victim: Unit = _flying_targets[index]
+		var hit: bool = _flying_hits[index] != 0
+		var point: Vector3 = _flying_points[index]
+		var damage: float = _weapon.damage if _weapon != null else 0.0
+		var suppression: float = _weapon.suppression if _weapon != null else 0.0
+		_remove_flying_shot(index)
+		if is_instance_valid(victim) and victim.is_alive():
+			if hit:
+				victim.take_damage(damage, self)
+			victim.add_suppression(suppression)
+		EventBus.shot_impacted.emit(
+			self, victim if is_instance_valid(victim) else null, point, hit
+		)
+	if _dead and _flying_times.is_empty():
+		set_physics_process(false)
+
+
+## Удаление из параллельных массивов перестановкой последнего элемента: O(1), без сдвигов.
+func _remove_flying_shot(index: int) -> void:
+	var last: int = _flying_times.size() - 1
+	if index != last:
+		_flying_targets[index] = _flying_targets[last]
+		_flying_times[index] = _flying_times[last]
+		_flying_hits[index] = _flying_hits[last]
+		_flying_points[index] = _flying_points[last]
+	_flying_targets.resize(last)
+	_flying_times.resize(last)
+	_flying_hits.resize(last)
+	_flying_points.resize(last)
 
 
 func _reveal_health_bar() -> void:
 	if _health_bar == null:
+		return
+	# M7: у бойца отряда своя шкала — полоса маркера отряда (живые/состав).
+	# Индивидуальный HealthBar ему не показываем, иначе на экране две шкалы
+	# разного смысла. В FrontlineArena (юниты без squad) поведение M2/M4 прежнее.
+	if squad != null and is_instance_valid(squad):
 		return
 	_health_bar.visible = true
 	_health_bar.set_ratio(health / max_health if max_health > 0.0 else 0.0)
@@ -903,7 +976,9 @@ func _die() -> void:
 	collision_layer = 0
 	collision_mask = 0
 	visible = false
-	set_physics_process(false)
+	# Если в воздухе ещё есть свои выстрелы, тик прилётов продолжается (см. `_physics_process`).
+	if _flying_times.is_empty():
+		set_physics_process(false)
 	EventBus.unit_died.emit(self)
 
 
